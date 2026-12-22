@@ -1,7 +1,9 @@
 /* Hard Truck 2's hooks into the AntiStatic runtime (third_party/antistatic): its display set-up,
    the game code it adds before the program starts, and its options. */
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
 #include "runtime.h"
 #include "options.h"
 
@@ -49,7 +51,21 @@ uint32_t port_cocreate(uint32_t clsid, uint32_t iid, uint32_t ppv)
 }
 
 /* the controller's menu keys and prompts, each frame (padgame.c) */
-void port_pad_frame(unsigned long frame) { padgame_frame(frame); }
+/* once per frame on the game thread. HT2_TEST_HANG=N (--test only) stops the game thread at frame N
+   for good, to prove a check fails on a freeze (tests/smoke.sh, tests/prove-hang.sh) */
+void port_pad_frame(unsigned long frame)
+{
+    static long hang_at = -2;
+    if (hang_at == -2) {
+        const char *h = getenv("HT2_TEST_HANG");
+        hang_at = h && *h && deterministic ? atol(h) : -1;
+    }
+    if (hang_at >= 0 && frame >= (unsigned long)hang_at) {
+        LOG(LOG_ALWAYS, "HT2_TEST_HANG: the game thread stops at frame %lu", frame);
+        for (;;) pause();
+    }
+    padgame_frame(frame);
+}
 
 /* options.txt: the first start writes every option at its default, commented out, with these
    comments above them */

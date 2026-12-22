@@ -7,7 +7,11 @@ NAME = 'ht2-gog-1.3'
 SHA256 = '4412a5f695dd016c9f92185b7d2d0be8ad3be787bfe2d77908f5b4d171eedd86'
 
 # Functions reached only in ways discovery cannot see (found at run time, added here).
-EXTRA_ENTRIES = []
+# 0x448270: slot 0 of the class table at 0x64a950 (.rdata, referenced 4 times; its slots 1-3,
+# 0x61d81a 0x448250 0x462a80, were translated), a scalar deleting destructor (mov esi, ecx; call the
+# destructor 0x448240). Found comparing with a full Ghidra analysis of king.exe
+# (2026-12-21): its other 107 functions not translated are stored nowhere as pointers. [verified]
+EXTRA_ENTRIES = [0x448270]
 
 # Addresses that look like code pointers but are not function entries.
 NOT_ENTRIES = []
@@ -33,6 +37,19 @@ NONLOCAL_JUMPS = []
 
 # Imports that never return.
 NORETURN_IMPORTS = ['ExitProcess', 'ExitThread', 'TerminateProcess']
+
+# The statically linked C runtime's own exception handlers, so their tables are read (AntiStatic
+# v0.2.67, FIXES.md 2026-12-21: 1,305 C++ and 20 SEH tables). [verified: disassembly of king.exe 1.3:
+# 0x61c50b saves the FuncInfo from eax as __CxxFrameHandler does; 0x623924 tests the record's
+# unwinding flags (6) first, as _except_handler3 does]
+CXX_FRAME_HANDLERS = [0x61c50b]
+SEH_HANDLERS = [0x623924]
+
+# The program's own functions that never return. [verified: disassembly] 0x61c84e is the static
+# C runtime's _CxxThrowException (copies the 8-dword exception record template at 0x6536d8 and calls
+# RaiseException). Without it, the catch funclet 0x4630ac (found once the tables above are read) ran
+# on past its throw at 0x463236 into the jump table at 0x46324c ("unexpected instruction salc").
+NORETURN_ADDRS = [0x61c84e]
 
 TABLES = []
 # Functions the runtime may hook (as in the 1NSANE and TD6 ports): hook_<name>, run at entry.

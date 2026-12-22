@@ -6,7 +6,7 @@
 # a merge, an install, a toolkit pin move or at a milestone (DESIGN.md "Checks").
 #   tools/dev/quick_check.sh [ADDR,ADDR...]
 # As a farm job: <farm> run hardtruck2-native --share --back work/quick_check.txt -- tools/dev/quick_check.sh ADDRS
-# (the farm PC has the game files and the Python with Capstone and Unicorn; another farm PC has neither)
+# (on a PC with the game files and the Python with Capstone and Unicorn: .t7-needs)
 G=${GAME:-$HOME/.local/share/hardtruck2-native/game}; OUT=work/quick_check.txt; mkdir -p work; : > $OUT
 start=$(date +%s)
 make JOBS=${T7_JOBS:-${JOBS:-8}} build/ht2 build/ht2_ref build/fncheck > work/qc_build.log 2>&1 || { tail -20 work/qc_build.log >> $OUT; exit 1; }

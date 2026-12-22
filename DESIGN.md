@@ -23,8 +23,8 @@ knowledge (addresses only).
 
 ### 3. The game and its files
 - Source: the maintainer's GOG installer setup_hard_truck_2_king_of_the_road_1.3_amd_rdna_fix_(52932).exe in
-  ~/Downloads/Games, unpacked with innoextract (never run) into
-  ~/.local/share/hardtruck2-native/game (554 MB; the installer's tmp/, app/, commonappdata/ and
+  the downloads folder, unpacked with innoextract (never run) into
+  the game folder (554 MB; the installer's tmp/, app/, commonappdata/ and
   __redist/ left out). GOG's ddraw.dll there is its "DirectX 1-7 wrapper" (dxcfg.exe/ini
   configure it): not used, our runtime is DDRAW.dll.
 - king.exe: 2,908,160 bytes, sha256 4412a5f6..., linked 2002-03-19, base 0x400000, no
@@ -79,7 +79,8 @@ knowledge (addresses only).
   GetAVIInfo.dll (an ATL COM server shipped with the game, CLSID {568df44f-...}, interface
   {5f3b918f-...} through IID 0x67e348 [guess: which is the class and which the interface]) for the
   file's layout. Both missing: the game skips the movies with "avi subsystem error".
-- C++ exceptions: not supported (the TDOR3 port's eh.c + tools/eh.py would bring them).
+- C++ exceptions: handled by AntiStatic (translator/eh.py); since v0.2.67 the static C runtime's own
+  handlers are named in builds/ht2_gog13.py, so all 1,305 C++ and 20 SEH tables are read (section 16).
 - Reference: run the original under Proton to compare (no Wine or virtual display installed;
   GE-Proton and gamescope are).
 
@@ -146,7 +147,7 @@ knowledge (addresses only).
 - Culling (corrected 2026-10-27): the game draws only what is inside its [RENDER] view pyramid
   (TRUCK.INI xpyramid/ypyramid 1.2/0.9, render object +0xbe8/+0xbf0), separate from the
   projection's [EFFECTS] xpyramid. With only the projection widened, objects outside the 4:3 view
-  were dropped or cut along its edge: dead strips at the sides and pop-in there (the maintainer, real full
+  were dropped or cut along its edge: dead strips at the sides and pop-in there (real full
   screen). widescreen.c hooks 0x5df9a0 (to the camera +0x58/+0x54) and 0x4e04c0 (to +0x24a0) and
   widens xpyramid by the same factor while they run [verified: frames at 2560x1440 identical to a
   TRUCK.INI xpyramid of 1.6]. Whether the game also uses +0x24a0 for traffic placement is not
@@ -154,7 +155,7 @@ knowledge (addresses only).
   rely on draw counts for culling. Off in --test runs unless HT2_WIDESCREEN=1.
 
 ### 9. Options in the game's own menu (2026-10-26)
-GAME-GOALS.md (Games) asks for every setting a port adds to be in the game's own
+GAME-GOALS.md asks for every setting a port adds to be in the game's own
 options menu, in its style; options.txt stays for testing and power users. The maintainer chose the
 game's own menu over an overlay. Defaults: native resolution and widescreen on (the maintainer's choice; GAME-GOALS allows enhancements
 on at launch as long as the original look stays reachable in the options). Everything else
@@ -200,7 +201,7 @@ temporal anti-aliasing follows TD6's scene; not checked here, FSR 2 and DLSS abs
 menu_fps (no menu/driving test for this game: it does nothing), render_scale (temporal only).
 
 ### 10. Roadmap after the options page (GAME-GOALS.md, 2026-10-26)
-- Fully functional first: a play-through start to finish with no known crashes (the maintainer testing),
+- Fully functional first: a play-through start to finish with no known crashes (playtesting),
   then the project's checks (lockstep with --seed, fncheck) passing on a race.
 - Lockstep (2026-10-26): translated and reference builds match memory exactly through frame 408
   of "skip the movie, single player, new game" (start-up, menus, the options page's
@@ -220,7 +221,7 @@ menu_fps (no menu/driving test for this game: it does nothing), render_scale (te
   scheduler: turns pass at waits, sleeps, thread ends and the main thread's frame ends; timed
   waits time out at frame ends) and the sound clock moves at frame ends only. Lockstep now
   IDENTICAL on all 1800 frames of that run (menus, new game, engine start, driving) [verified:
-  job 20261028-004106]. tools/dev/bisect_frame.sh N KEYS finds the first differing call
+  build PC, job 20261028-004106]. tools/dev/bisect_frame.sh N KEYS finds the first differing call
   in frame N (HT2_CALLS_ONLY for the fast pass).
 - fncheck (make check; on the build PC ~2 min): 12040 pass, 16 functions FAIL, all classified harmless
   in tests/fncheck_baseline.txt (x87 status bits, NaN payloads, clock reads, MMX/x87 TOP).
@@ -246,8 +247,8 @@ menu_fps (no menu/driving test for this game: it does nothing), render_scale (te
   already has the depth/motion data and toggled passes.
 
 ### 11. Native Vulkan renderer (plan, 2026-10-29; the maintainer's exception in GAME-GOALS.md)
-The maintainer approved building it now: switchable in MORE OPTIONS, the current path the default until he
-has played the new one, verified without him on the build PC (same scenes through both paths,
+The maintainer approved building it now: switchable in MORE OPTIONS, the current path the default until the maintainer
+has played the new one, verified without the maintainer on the build PC (same scenes through both paths,
 frame-by-frame image comparisons, lockstep, fncheck).
 
 What is there now: the game already draws through our own Vulkan renderer (vk.c, the TD6 port's),
@@ -291,7 +292,7 @@ OPTIONS, the yard, a drive on keys, look left/right) through both paths with --v
 (lavapipe: identical pixels run to run), presents compared frame by frame (identical, or each
 difference explained); lockstep on the race run with the native path on (the renderer only
 reads game memory); fncheck against tests/fncheck_baseline.txt; --vk-validate on NVIDIA; then
-one look on the laptop (RADV). Risks: dynamic vertex arrays the cache must notice (fall back to
+one look on the laptop (Radeon 890M, RADV). Risks: dynamic vertex arrays the cache must notice (fall back to
 streaming when unsure), state set inside the submitters (clip status, CLIPPING) applied the
 same way, and lockstep memory: the hooks must not write game memory.
 
@@ -314,7 +315,7 @@ set in the record's colour slots; tnl.vert (flags.x bit 64) reads them back bit 
 (531154, 0 on the CPU transform) [verified: build PC]: presents vs original on lavapipe differ in
 13-16% of pixels by under 3% and in at most 13 pixels a frame by more; lockstep IDENTICAL (1800
 frames, renderer = native); validation layer loaded, 0 messages over 2200 frames (HT2_VK_VALIDATE
-on the RTX 4070); the laptop (RADV) 2560x1440: 682 of 3.7M pixels differ by more than 3% (edges).
+on the RTX 4070); the laptop (Radeon 890M, RADV) 2560x1440: 682 of 3.7M pixels differ by more than 3% (edges).
 Not done: GPU-resident meshes (the draws are small: ~26 vertices on average, so the per-draw
 vertex copy is a few KB a frame; the per-draw state snapshot, ~2.4 KB a draw, is the bigger copy).
 
@@ -331,9 +332,9 @@ code, or hand-written native versions of the hottest game functions 0x5b4670, 0x
 Queue and spin (2026-10-29, both renderers, it is the default path's render thread): the sleeping
 render thread is woken per 32 commands, at present and by every wait for it (vk_sync, the
 frame-ahead wait - leaving that one out was the 2026-10-28 dead end's starvation), its spin 100
-pauses. build PC, paced 60, 2560x1440: process CPU 25.9 -> 22.1 s (thread off: 21.6 s), game thread
+pauses. Build PC, paced 60, 2560x1440: process CPU 25.9 -> 22.1 s (thread off: 21.6 s), game thread
 2.7 -> 0.9 ms a frame, 10 frame-ahead waits in 3300 frames, frames 16.66 ms; thread on vs off
-presents identical on lavapipe (11 of 11); the laptop (RADV) the same picture: 16.65 ms frames,
+presents identical on lavapipe (11 of 11); the laptop (Radeon 890M, RADV) the same picture: 16.65 ms frames,
 game thread 0.68 ms, 9 frame-ahead waits [verified: tools/dev/perf_ab.sh, compare_render.sh].
 
 ### 12. Native code: the game rewritten function by function (2026-10-29: "the whole thing native")
@@ -392,7 +393,7 @@ stops with the fnstsw change. Next is a release, as TD6's and 1NSANE's are:
   an AppImage whose launcher, the first time, takes the player's GOG installer
   (setup_hard_truck_2_king_of_the_road_1.3_amd_rdna_fix_(52932).exe, unpacked by innoextract
   without running it) or an installed GOG folder, checks the files against the release's hashes
-  (builds/ht2_gog13.manifest.sha256), copies them to ~/.local/share/hardtruck2-native/game,
+  (builds/ht2_gog13.manifest.sha256), copies them to the game folder,
   translates king.exe (bundled Python 3.14 + Capstone, tools/recomp.py), compiles it with the
   bundled Zig against the prebuilt runtime (lib/libruntime.a, SDL3, FFmpeg) and starts it; later
   runs start the game at once until a new download (another VERSION).
@@ -402,11 +403,11 @@ stops with the fnstsw change. Next is a release, as TD6's and 1NSANE's are:
   protocol; swscale, swresample (the 12 MP3 tracks, the two Indeo 5 movies).
 - Docs: README.md (getting it, what works, what does not: no network play), CREDITS.md and the
   licences the download carries (SDL3, FFmpeg LGPL with its source, Zig/LLVM, Capstone, Python,
-  innoextract), BUILDING.md. A public mirror like 1NSANE's needs the maintainer's yes in this chat.
+  innoextract), BUILDING.md. A public mirror like 1NSANE's needs the maintainer's yes.
 - Checks before it ships: a clean user folder set up from the GOG installer by the AppImage alone
-  (--setup-from, no network), the --test runs and lockstep against that build, then the maintainer's
+  (--setup-from, no network), the --test runs and lockstep against that build, then a
   playthrough on the release build.
-A Windows build: the maintainer 2026-10-30 "let's make a windows version"; the name "Hard Truck 2: Recompiled" stays.
+A Windows build: 2026-10-30 "let's make a windows version"; the name "Hard Truck 2: Recompiled" stays.
 
 Results (2026-10-30) [verified]:
 - tools/release/linux.sh builds Hard_Truck_2_Recompiled-0.1.0-alpha-x86_64.AppImage, 124 MB
@@ -426,7 +427,7 @@ Results (2026-10-30) [verified]:
   frame 66), and the game folder's path is in the game's memory, so --hash runs only compare
   with the same FFmpeg and the same --game path.
 - The launcher's first page, off-screen (SDL_VIDEO_DRIVER=offscreen, HT2_LAUNCHER_SHOT), finds
-  the installer in ~/Downloads/Games by itself.
+  the installer in the downloads folder by itself.
 - The icon (assets/icon.png) is drawn lettering like TD6's: the game's own icon is GOG's file
   and can't ship.
 
@@ -458,31 +459,73 @@ GetProcAddress finds the API stand-ins, the test watchdog Linux-only. All 42 fil
 ### 15. Checks in tiers (2026-11-18)
 The checking, not the game, made the farm jobs long: ~45 min each (12 in a week, the longest 55),
 mostly the function check over ~12,500 functions against Unicorn and the 1800-frame lockstep, both
-single-threaded and emulator-bound. The smallest test that answers (CLAUDE-RULES.md):
-- **Per change**: tools/dev/quick_check.sh ADDR,ADDR (on the build PC: `tools/dev/quick_check.sh ADDRS`): the builds, the function
+single-threaded and emulator-bound. The smallest test that answers (the project's testing rules):
+- **Per change**: tools/dev/quick_check.sh ADDR,ADDR (run on the build PC:
+  `tools/dev/quick_check.sh ADDRS`): the builds, the function
   check on just the functions the change touches (fncheck --only), lockstep over the boot, film and
   menus (600 frames). 143 s on the build PC (68 s of it the build) [verified 2026-11-18].
 - **Full**: tools/dev/full_check.sh (from the laptop): every function in parallel shards (fncheck
-  --shard K/N) beside the 1800-frame lockstep in one build PC job, then the frame dumps against
+  --shard K/N) beside the 1800-frame lockstep in one job on the build PC, then the frame dumps against
   work/baseline_t7. Before a merge, an install, a toolkit pin move, or at a milestone only. 723 s
   with 6 shards on the build PC's 8 shared threads, sync included (was 45-55 min) [verified 2026-11-18,
   job 20261118-172448: 12867 pass, no FAIL beyond the baseline, lockstep identical, dumps 16 + 6].
-- One build PC job rather than shards across the farm: another farm PC (where shared jobs without --on can
+- One job on the build PC rather than shards across the farm: another farm PC (where shared jobs without --on can
   land) has neither the game files nor this project's Python with Capstone/Unicorn [verified
   2026-11-18: recomp.py stopped there on "No module named 'capstone'"].
 - PORT_X87_PORTABLE (the maintainer's call, 2026-11-18, so results match across PCs): on by default since
-  AntiStatic v0.2.46, with PORT_SSE_PORTABLE; HT2 moved to v0.2.46 on 2026-11-23 [verified, build PC job
+  AntiStatic v0.2.46, with PORT_SSE_PORTABLE; HT2 moved to v0.2.46 on 2026-11-23 [verified, job
   20261123-105712]: lockstep identical (1800 frames); fncheck 12868 pass, nothing beyond the
   baseline (0x5a9410 passes now and left it); all 22 frame dumps exactly v0.2.38's; the race's
   memory hash differs from v0.2.38's from frame 952 (the maths' last bits). New baselines from that
   job in work/baseline_v0246 (full_check.sh compares against them; BASE= picks another);
   work/baseline_t7 keeps the pre-move ones.
 
+### 16. AntiStatic v0.2.67, the smoke test and the first release (2026-12-21)
+The maintainer resumed Hard Truck 2 on 2026-12-21 as the first game for a shared release packager (one tool
+for every port's downloads, with privacy, licence and clean-machine checks).
+- The move to v0.2.67 (from v0.2.46): king.exe links the C runtime in, so
+  its own __CxxFrameHandler (0x61c50b) and _except_handler3 (0x623924) are named (CXX_FRAME_HANDLERS,
+  SEH_HANDLERS); before, their 1,305 C++ and 20 SEH tables were skipped, and an exception caught
+  there could have stopped the game [guess: no such stop was ever seen]. Reading them found three
+  catch funclets (0x4630ac, 0x604091, 0x61f663). One ran on past its throw into a jump table
+  ("unexpected instruction salc"): _CxxThrowException (0x61c84e) is now NORETURN_ADDRS.
+- Ghidra comparison (a full Ghidra analysis of king.exe, 9,900 functions; ours 12,482):
+  291 of Ghidra's are not our functions, 183 of those are labels inside ours, and of the other 108
+  only 0x448270 is stored anywhere as a pointer: slot 0 of the class table at 0x64a950, a deleting
+  destructor, now EXTRA_ENTRIES. The 107 left are called from nowhere we reach (the block at
+  0x4e2099-0x4eaaa0, the C runtime's spare maths entries, import thunks) [verified: no 4-byte
+  pointer to any of them in the file].
+- Smoke (the toolkit's release checks run it against every new AntiStatic release): tests/smoke.sh builds, plays
+  the drive scene off-screen (2600 frames) and fails on a timeout, a crash, the shared run checker's
+  verdict (stuck turn, too few or frozen frame dumps), a missing frame hash or memory hashes other
+  than tests/smoke.hash. HT2_TEST_HANG=N (--test only, runtime/port.c) stops the game thread at
+  frame N; tests/prove-hang.sh shows the smoke failing on an early and a late freeze. The hashes hold
+  only with the same game path and the same FFmpeg build (section 13), so a packaged build runs it
+  with SMOKE_HASHES=0.
+- What a first release still needs (none of it started; publishing needs the maintainer's yes):
+  1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
+     controller (never tried by the maintainer), on the laptop and the Deck.
+  2. Known gaps: the instrument bar stays 4:3 in widescreen; the Windows build never ran on real
+     Windows; no network play (out of scope); the native renderer is optional and not
+     yet played by the maintainer. Original-game bugs other players fixed (KoTR_Modern_Patch: Greystone's
+     1 s freeze at a sector boundary, side-collision locks, the info panel past gear 9, fuel lost
+     when swapping trucks) and D2GI's known defects (rain direction, North Harbor bridge lighting,
+     minimap) are unchecked here (behaviour only: their code isn't used).
+  3. A scripted run covering several jobs: today's routes stop at driving out of the yard (frame
+     2600). Needed: take a cargo order, drive it to another town, deliver and get paid, refuel,
+     cross a sector boundary, save and load; and a second region. Keys alone can't steer that far,
+     so it needs a recorded input file or a save game as the start (DRIVER.pl* is the player's own
+     file: made in a test user folder, never committed).
+  4. README.md: the release's download section, what works and what doesn't, the name.
+  5. The name: "Hard Truck 2: Recompiled" was a placeholder; the maintainer picks.
+  6. The packager's gates: the shared packager makes the download.
+  7. .recomp.json's version and status at the release.
+
 ## Handoff (2026-10-26)
 State: playable headless and in a window: menus, loading, driving, keyboard and controller.
 Installed with make install (applications menu "Hard Truck 2: King of the Road",
-~/.local/opt/hardtruck2-native). GitHub repository AntAir267/hardtruck2-native (branch master), made 2026-10-26 at
-The maintainer's request.
+the per-user opt folder). GitHub repository AntAir267/hardtruck2-native (branch master), made 2026-10-26 (public since 2026-11-06) at
+the maintainer's request.
 Music: dshow.c (DirectShow filter graph: RenderFile decodes the MP3 whole with FFmpeg, played as
 a runtime voice; Run/Stop/GetState, EC_COMPLETE for the next track, IBasicAudio volume); the
 game plays music in the world only. Movies: getaviinfo.c (IGetAVIInfo natively, after
@@ -502,8 +545,8 @@ work/rea (king.exe, GetAVIInfo.dll). Lockstep: tools/lockstep.py --seed <folder 
   Headless --test runs go: MFC start-up, TRUCK.INI and kmjin.ini, LOAD.RES, DirectPlay, the
   player profile, DirectDraw/Direct3D 7 at 640x480x16, menu fonts, the loading screen's overlay.
 - 2026-10-26 (night): native resolution and Hor+ widescreen by default.
-- 2026-10-27: fog checked: the game uses vertex fog (linear, start ~13.4, end 60 eye units, colour ffffe6; not from TRUCK.INI [RENDER] fog=, which changed nothing) and the port draws it (fog distances scaled by 0.1 for a test fogged the scene white) [verified: runs 107-108]. So remaining pop-in in the distance is the game's own draw distance ending before its fog is full; TD6's answer (vk_fog_end: fog full at the draw distance, drawdist.c) is not in this port yet [roadmap: draw distance / fog-at-edge option]. Off-screen real-time runs get no input focus: DirectInput driving keys/pad do nothing there (menus work); drive in --test. The maintainer's profile has [EFFECTS] control=0 (keyboard only): made before a pad was connected, so the pad does not drive until chosen on CONTROLLERS (padgame.c only sets it for new profiles). build PC set up for this project 2026-10-27 (venv, SDL3, game files).
-- 2026-10-27: widescreen with the render thread showed the 4:3 view in the middle and other frames at the sides (the maintainer's screenshot, flicker): vk.c read ws_world_aspect live, but the game sets two widened cameras per frame (world, cockpit), so a frame behind the world's draws failed proj_widened. Now carried in CtxSnap (vkr.ws_world_aspect). HT2_RENDER_THREAD=1 with --test reproduces such bugs; thread on/off presents pixel-identical after the fix. Rule: anything vk.c reads from the game side goes through the snapshot.
+- 2026-10-27: fog checked: the game uses vertex fog (linear, start ~13.4, end 60 eye units, colour ffffe6; not from TRUCK.INI [RENDER] fog=, which changed nothing) and the port draws it (fog distances scaled by 0.1 for a test fogged the scene white) [verified: runs 107-108]. So remaining pop-in in the distance is the game's own draw distance ending before its fog is full; TD6's answer (vk_fog_end: fog full at the draw distance, drawdist.c) is not in this port yet [roadmap: draw distance / fog-at-edge option]. Off-screen real-time runs get no input focus: DirectInput driving keys/pad do nothing there (menus work); drive in --test. The maintainer's profile has [EFFECTS] control=0 (keyboard only): made before a pad was connected, so the pad does not drive until chosen on CONTROLLERS (padgame.c only sets it for new profiles). The build PC set up for this project 2026-10-27 (venv, SDL3, game files).
+- 2026-10-27: widescreen with the render thread showed the 4:3 view in the middle and other frames at the sides (a screenshot, flicker): vk.c read ws_world_aspect live, but the game sets two widened cameras per frame (world, cockpit), so a frame behind the world's draws failed proj_widened. Now carried in CtxSnap (vkr.ws_world_aspect). HT2_RENDER_THREAD=1 with --test reproduces such bugs; thread on/off presents pixel-identical after the fix. Rule: anything vk.c reads from the game side goes through the snapshot.
 - 2026-10-27: the maintainer's first real full-screen run: the host window kept the first frame window's 100x200 (hidden/shown on Wayland lost the full screen; now handed over before hiding), the mouse in window points not game pixels (now mapped through the picture's place), side culling (pyramid hooks). HT2_DUMP_PRESENT works in a window (swapchain read back).
 - 2026-10-26 (night, later): MORE OPTIONS page in the GRAPHICS screen (menu.c); RB = Tab in menus; Escape/B leaves a sub-screen. Lockstep identical on an 1800-frame race run (reference build runs hooks; --test threads take turns).
 - 2026-10-26 (evening): music (DirectShow) and movies (IGetAVIInfo + Indeo 5).
@@ -514,7 +557,7 @@ work/rea (king.exe, GetAVIInfo.dll). Lockstep: tools/lockstep.py --seed <folder 
 ### 14. Moving onto AntiStatic (2026-11-12 to 2026-11-18)
 (Done on a local branch while the toolkit was private; merged into master once it went public on
 2026-11-18, pinned to its public v0.2.38. The notes below are the move as it happened.)
-The maintainer 2026-11-12: move every relevant game fully onto the AntiStatic toolkit; for Hard Truck 2
+2026-11-12: move every relevant game fully onto the AntiStatic toolkit; for Hard Truck 2
 (public repo, private toolkit) "move privately, publish later". Worktree work/as, branch
 `antistatic` (push guarded: its pushRemote is a dead remote). Toolkit pinned at v0.2.0 in
 third_party/antistatic; runtime/ keeps port.h, port.c (hooks), and the game's own files (game,
@@ -522,13 +565,13 @@ menu, widescreen, padgame, dplay, dshow, vfw, getaviinfo, inifile, native_*); th
 the rest of the runtime are deleted. Baselines of master (commit dce2763) recorded on the build PC with
 tools/dev/baseline.sh (lavapipe): work/baseline_t7 (race.hash; menus/yard/drive through both
 renderers: hashes and presents, sums.txt), and master's translation in work/baseline_gen.
-State: builds; stops at start-up on toolkit gaps. The list sent to the toolkit chat is
+State: builds; stops at start-up on toolkit gaps. The list sent to the toolkit's maintainers is
 work/antistatic-gaps.md (13 items: SetCooperativeLevel, 8-bit modes, window hand-over, the
 widescreen flicker, 14 imports, INI listing, music streams, the native renderer's draw hook,
 three --test clock behaviours). runtime/tk_gaps.c and the Makefile's --allow-multiple-definition
 are temporary stand-ins until a fixed toolkit tag. Expected differences in the comparison: 12479
 functions found (ours 12271), ARENA_END, CPUID/RDTSC, the hash file's draw-hash column.
-Progress 2026-11-13 [verified, build PC lavapipe, job 20261113-004013]: on v0.2.3 (no stand-ins left)
+Progress 2026-11-13 [verified, build PC, lavapipe, job 20261113-004013]: on v0.2.3 (no stand-ins left)
 lockstep is identical on all 1800 frames of the race-start run; Windows call counts match master's
 on all 1800 frames on v0.2.2 (v0.2.3 adds 24 calls in frame 1: TITLEBMP now loads as Windows
 does). fncheck: 12867 pass, 63 FAIL; the 11 not in tests/fncheck_baseline.txt are checker effects
@@ -538,28 +581,28 @@ differently). Frame dumps: the menus are pixel-identical to master through both 
 yard and drive scenes show the same game state but the 3D view at 4:3, because the toolkit's d3d.c
 doesn't widen the projection (gap 18, sent). Waiting for a tag with it; then the dumps again, and
 the baseline list (tests/fncheck_baseline.txt) rewritten for the new translator (12479 functions).
-Progress 2026-11-13, v0.2.7 [verified, build PC lavapipe]: lockstep identical (1800 frames); fncheck
+Progress 2026-11-13, v0.2.7 [verified, build PC, lavapipe]: lockstep identical (1800 frames); fncheck
 unchanged (12867 pass, the same 11 checker effects); all 8 menu dumps pixel-identical to master;
 widescreen right. Left: the 3D scenes' picture differs from master's renderer (edges slightly
 everywhere, a darker sky toward the horizon, the instrument bar 2-3 levels brighter; same scene
-and game state): gap 20, sent to the toolkit chat with probes and frame paths. Next: a tag with
+and game state): gap 20, sent to the toolkit's maintainers with probes and frame paths. Next: a tag with
 it, the dumps again, then tests/fncheck_baseline.txt rewritten for the toolkit's translator, then
-The maintainer's play test; the public repo switches over only once the toolkit is public.
-Progress 2026-11-13, v0.2.8 / v0.2.9 [verified, build PC lavapipe, jobs 20261113-082515 and -091546]:
+a play test; the public repo switches over only once the toolkit is public.
+Progress 2026-11-13, v0.2.8 / v0.2.9 [verified, build PC, lavapipe, jobs 20261113-082515 and -091546]:
 gap 20 was two option defaults (fog off, resolution original in the toolkit); v0.2.8 turns fog on
 by default and port.h sets PORT_DEFAULT_RESOLUTION "native". Lockstep identical (1800 frames); 16 of
 the 22 baseline frames pixel-identical to master through both renderers, the other 6 differ in one
 spot around a distant object (at most 19 pixels, at most 3 levels of 255: the renderer's float
 rounding); v0.2.9 gives exactly v0.2.8's frames. tests/fncheck_baseline.txt rewritten for the
 toolkit's translator (12867 pass, 26 functions, two new kinds: cw and fprem). The move is done
-but for the maintainer's play test; the public repo switches over once the toolkit is public.
+but for a play test; the public repo switches over once the toolkit is public.
 2026-11-18: AntiStatic is public (github.com/AntAir267/AntiStatic-Recomp-Toolkit); the submodule
 points there at v0.2.38 (same code as the private v0.2.38). On v0.2.38 the race-start run's Windows
 call counts are v0.2.3's on all 1800 frames. The branch was squash-merged into master; the release
 scripts build from the toolkit (its translator into the bundle's tools/, its headers into
 include/, its runtime into lib/libruntime.a); runtime/win is the toolkit's (the port keeps ht2.rc
 and ht2.manifest); .recomp.json's toolchain is "AntiStatic".
-[verified 2026-11-18, build PC lavapipe, job 20261118-103517] On v0.2.38: lockstep identical (1800
+[verified 2026-11-18, build PC, lavapipe, job 20261118-103517] On v0.2.38: lockstep identical (1800
 frames), fncheck with no failures beyond tests/fncheck_baseline.txt, frame dumps exactly v0.2.9's
 (16 of 22 pixel-identical to the pre-move master, the other 6 within 3 levels in one spot). The
 AppImage built from this master set up a clean copy from the GOG installer (3m44s) and its race

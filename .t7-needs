@@ -1,0 +1,13 @@
+# What a farm PC needs for this project (~/DevWork/Games/tools/README.md)
+# the game: the translator reads king.exe, the tests play it
+path ~/.local/share/hardtruck2-native/game
+# the translator's Python (Capstone) and the function check's Unicorn, from the farm wheelhouse
+venv capstone==5.0.9 unicorn==2.1.4
+# SDL3 (the Makefile's third_party/sdl3): git ignores third_party, so the farm copies it
+copy third_party/sdl3
+cmd make
+pkg vulkan
+pkg libavcodec
+# the farm's toolkit release check: AntiStatic releases built and run against this game
+toolkit AntiStatic-Recomp-Toolkit third_party/antistatic
+smoke tests/smoke.sh   # build, then the drive scene off-screen (2600 frames); fails on a freeze, a crash or other memory hashes

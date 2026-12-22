@@ -1,15 +1,17 @@
 #!/bin/bash
-# The full check, in one farm job that uses its threads (run here, on the laptop; the farm PC has this
-# project's game files and Python; another farm PC has neither): the function check over every
+# The full check, in one farm job that uses its threads (started from the working copy; the farm
+# PC needs the game files and this project's Python, .t7-needs): the function check over every
 # function in SHARDS processes at once (--shard K/N), the 1800-frame lockstep race start beside
 # them, then the frame dumps of tools/dev/baseline.sh (lavapipe). Writes work/full_check.txt: FAIL
 # functions against tests/fncheck_baseline.txt, lockstep, the dumps against BASE (default work/baseline_v0246:
 # the dumps and hashes recorded on AntiStatic v0.2.46, DESIGN.md 14; work/baseline_t7 has the ones from
 # before the toolkit move).
 #   tools/dev/full_check.sh [SHARDS]
+[ -f work/farm.env ] && . work/farm.env   # (FARM: the farm's job runner; FARM_OPTS: e.g. which PC. Not committed)
+FARM=${FARM:-$HOME/DevWork/Games/tools/t7}
 N=${1:-6}; BASE=${BASE:-work/baseline_v0246}; OUT=work/full_check.txt; mkdir -p work; : > $OUT
 start=$(date +%s)
-~/DevWork/Games/tools/t7 run hardtruck2-native --wait --timeout 240 --share-gpu --vk-software \
+"$FARM" run hardtruck2-native $FARM_OPTS --wait --timeout 240 --share-gpu --vk-software \
     --back work/fc_full --back work/full_gpu --back work/lockstep_full.txt -- bash -c "
     G=\$HOME/.local/share/hardtruck2-native/game; mkdir -p work/seed work/fc_full
     make JOBS=\$T7_JOBS build/ht2 build/ht2_ref build/fncheck > work/full_build.log 2>&1 || exit 1

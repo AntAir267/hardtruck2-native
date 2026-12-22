@@ -862,7 +862,7 @@ int main(int argc, char **argv)
         SDL_Log("SDL: %s", SDL_GetError());
         return 1;
     }
-    win = SDL_CreateWindow("Test Drive 6 - Here In My Recomp", 1000, 600,
+    win = SDL_CreateWindow("Hard Truck 2: Recompiled", 1000, 600,
                            SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     ren = SDL_CreateRenderer(win, NULL);
     SDL_SetRenderVSync(ren, 1);
