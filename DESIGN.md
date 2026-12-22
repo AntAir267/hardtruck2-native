@@ -502,6 +502,14 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   frame N; tests/prove-hang.sh shows the smoke failing on an early and a late freeze. The hashes hold
   only with the same game path and the same FFmpeg build (section 13), so a packaged build runs it
   with SMOKE_HASHES=0.
+- v0.2.69 (2026-12-22): the packager's clean Ubuntu 20.04 test set the game up but it died at start
+  ("undefined symbol: vkCmdEndRendering"): the runtime linked Vulkan 1.3 functions that an older
+  loader lacks. The toolkit now fetches every Vulkan function by name, so -lvulkan left the Makefile,
+  the launcher's Linux link and linux.sh's link stand-ins (Windows still names vulkan-1). [verified:
+  the program's needed libraries no longer list libvulkan; full check as on v0.2.67 (fncheck 12876
+  pass, nothing beyond the baseline; lockstep identical, 1800 frames; 22 dumps and the race hashes
+  identical); smoke on a Radeon 880M and an RTX 5070 (validation on, no messages)]. The launcher's
+  changed link line is unchecked until the packager's next trial.
 - What a first release still needs (none of it started; publishing needs the maintainer's yes):
   1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
      controller (never tried by the maintainer), on the laptop and the Deck.

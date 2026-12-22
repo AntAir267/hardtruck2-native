@@ -63,8 +63,8 @@ sha256sum gen/funcs.h | cut -c1-64 > "$B/FUNCS_SHA256"
 REL=$(cat tools/release/VERSION)
 echo "hardtruck2-recompiled $(date -u +%Y-%m-%d) $(git rev-parse --short HEAD)|$REL" > "$B/VERSION"
 
-echo "== link-time stand-ins for the system's Vulkan and zlib (the players' own are used)"
-for spec in vulkan:libvulkan.so.1 z:libz.so.1; do
+echo "== link-time stand-in for the system's zlib (the players' own is used; Vulkan is loaded at run time)"
+for spec in z:libz.so.1; do
     name=${spec%%:*} so=${spec#*:}
     nm -D --defined-only "$LIBDIR/$so" | awk '$2 ~ /^[TWi]$/ {print $3}' | sed 's/@.*//' | sort -u |
         sed 's/.*/void &(void) {}/' > "build/stub_$name.c"     # (its functions: only names matter)

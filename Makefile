@@ -19,7 +19,7 @@ RT_INC = -Iruntime -I$(TK)/runtime/cpu -I$(TK)/runtime/win32 -I$(TK)/runtime/d3d
 CFLAGS_COMMON = -std=gnu11 -g -fno-strict-aliasing -frounding-math -fno-omit-frame-pointer $(RT_INC) -Igen -I$(SDL3)/include
 CFLAGS_GEN = $(CFLAGS_COMMON) -O2 -w -DCPU_FAST_MEM
 CFLAGS_RT = $(CFLAGS_COMMON) -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -Wno-missing-field-initializers $(FFMPEG_CFLAGS)
-LDFLAGS = -rdynamic $(SDL3)/lib/libSDL3.a $(FFMPEG_LIBS) -pthread -lm -ldl -lz -lvulkan
+LDFLAGS = -rdynamic $(SDL3)/lib/libSDL3.a $(FFMPEG_LIBS) -pthread -lm -ldl -lz
 
 # the runtime: the toolkit's CPU, Windows and DirectX 7 folders, then the port's own files
 TK_SRC = $(TK)/runtime/cpu/fpu.c $(wildcard $(TK)/runtime/win32/*.c) $(wildcard $(TK)/runtime/d3d7/*.c)

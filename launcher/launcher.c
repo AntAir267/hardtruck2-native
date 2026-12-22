@@ -445,7 +445,7 @@ static int build_game(void)
     for (int i = 0; winlibs[i]; i++)
         largv[k++] = winlibs[i];
 #else
-    largv[k++] = "-lvulkan", largv[k++] = "-lz", largv[k++] = "-lm", largv[k++] = "-ldl", largv[k++] = "-pthread";
+    largv[k++] = "-lz", largv[k++] = "-lm", largv[k++] = "-ldl", largv[k++] = "-pthread";
     largv[k++] = "-Wl,--allow-shlib-undefined";
 #endif
     largv[k] = NULL;
