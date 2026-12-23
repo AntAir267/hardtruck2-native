@@ -510,6 +510,10 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   pass, nothing beyond the baseline; lockstep identical, 1800 frames; 22 dumps and the race hashes
   identical); smoke on a Radeon 880M and an RTX 5070 (validation on, no messages)]. The launcher's
   changed link line passed in the packager's trial the same day.
+- v0.2.70 (2026-12-22): a caught C++ exception no longer loses the handlers outside it (before, a
+  later exception could go round for ever, frozen with nothing in the log; the game has 136 functions
+  with try blocks). Rebuild only. [verified: full check and both smokes exactly as on v0.2.69; no
+  route here is known to throw, so the fix itself is covered by the toolkit's own test]
 - What a first release still needs (none of it started; publishing needs the maintainer's yes):
   1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
      controller (never tried by the maintainer), on the laptop and the Deck.
