@@ -521,9 +521,21 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      minimap) are unchecked here (behaviour only: their code isn't used).
   3. A scripted run covering several jobs: today's routes stop at driving out of the yard (frame
      2600). Needed: take a cargo order, drive it to another town, deliver and get paid, refuel,
-     cross a sector boundary, save and load; and a second region. Keys alone can't steer that far,
-     so it needs a recorded input file or a save game as the start (DRIVER.pl* is the player's own
-     file: made in a test user folder, never committed).
+     cross a sector boundary, save and load; and a second region. Not built. Plan (2026-12-22): a
+     --test-only driver in the port that uses the game's own order and route code and steers through
+     the normal controls, so the physics and rules stay the game's. What it can stand on:
+     - [verified: the functions' own trace strings] loadOrder(player, town VrIndex, slot, ...) 0x443d20;
+       playerCanUnload(player, town VrIndex) 0x443a90; dropOrders 0x445290.
+     - [verified: read in those functions] a player's orders are a vector at +0x1c of its trailer
+       (player +0x208) or else its truck (+0x204), 0x90 bytes each, the destination town at +0xc;
+       the towns' table is at 0x68be20.
+     - [guess: names only] 0x417dd0 traces a computer driver's route to its order's town; 0x445af0 is
+       the game's cheat codes (money). Whether the route code accepts the human player is the first
+       thing to try; if not, follow the road points (0x4060c0 builds the roads).
+     - The game also has replays ("This version is incompatible with saved replay files"): whether one
+       can drive the truck again, and not just show it, is unchecked.
+     A run that takes the order through the functions above doesn't test the menus where a player
+     takes it: those need their own keys in the route.
   4. README.md: the release's download section, what works and what doesn't, the name.
   5. The name: "Hard Truck 2: Recompiled" was a placeholder; the maintainer picks.
   6. The package. Done for Linux: the shared packager passes every gate on f3ffdad (2026-12-22:
