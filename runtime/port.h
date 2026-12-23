@@ -2,7 +2,7 @@
    game as the program sees it under Windows, and the port's names on the host; none of the game's
    code or data. */
 #pragma once
-#define PORT_TITLE "Hard Truck 2 native"
+#define PORT_TITLE "Hard Truck 2: Recompiled"
 #define PORT_SLUG "hardtruck2-native"
 #define PORT_ENV "HT2"                      /* HT2_KEYS, HT2_DUMP_FRAMES, HT2_NATIVE, ... */
 /* the game installed as C:\KING (GOG's folder name), started there as "C:\KING\king.exe" */

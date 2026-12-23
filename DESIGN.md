@@ -1,4 +1,4 @@
-# Hard Truck 2 native: design notes
+# Hard Truck 2: Recompiled: design notes
 
 A native Linux port of Hard Truck 2: King of the Road (SoftLab-NSK / Buka, 1998-2002; "Дальнобойщики
 2"), GOG 1.3, by static recompilation of the original king.exe: the game's own x86 code is
@@ -541,7 +541,7 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      A run that takes the order through the functions above doesn't test the menus where a player
      takes it: those need their own keys in the route.
   4. README.md: the release's download section, what works and what doesn't, the name.
-  5. The name: "Hard Truck 2: Recompiled" was a placeholder; the maintainer picks.
+  5. The name. Done: "Hard Truck 2: Recompiled" stays (2026-12-23), now also the game's window title.
   6. The package. Done for Linux: the shared packager passes every gate on f3ffdad (2026-12-22:
      privacy, licences, glibc 2.31, setup on a clean Ubuntu 20.04, the smoke on 24.04, a second
      launch, an old Vulkan loader). tools/release/ has its release.toml, build.sh and NOTES.md, and
