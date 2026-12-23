@@ -27,7 +27,8 @@ shader in the toolkit changes.
    frame dumps); DESIGN.md describes the checks (fncheck, the Unicorn reference build and
    lockstep).
 
-The player download: tools/release/linux.sh OUT_DIR, in a checkout of its own, with the pieces
-third_party/README.md lists. Then tools/release/windows.sh OUT_DIR in the
-same checkout makes the Windows zip, cross-built with Zig (no Windows needed; third_party/win).
+The Linux player download is made by the AntTools release packager from tools/release/release.toml
+and its hook build.sh; it checks the result for private names, licences and a clean set-up on Ubuntu
+20.04 (the packager isn't in AntTools' public repository yet). tools/release/windows.sh OUT_DIR makes
+a Windows zip for testing, cross-built with Zig (no Windows needed; third_party/win).
 tools/dev/wine_lowfree.c says how to test it under Wine.

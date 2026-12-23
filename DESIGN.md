@@ -509,7 +509,7 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   the program's needed libraries no longer list libvulkan; full check as on v0.2.67 (fncheck 12876
   pass, nothing beyond the baseline; lockstep identical, 1800 frames; 22 dumps and the race hashes
   identical); smoke on a Radeon 880M and an RTX 5070 (validation on, no messages)]. The launcher's
-  changed link line is unchecked until the packager's next trial.
+  changed link line passed in the packager's trial the same day.
 - What a first release still needs (none of it started; publishing needs the maintainer's yes):
   1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
      controller (never tried by the maintainer), on the laptop and the Deck.
@@ -526,7 +526,12 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      file: made in a test user folder, never committed).
   4. README.md: the release's download section, what works and what doesn't, the name.
   5. The name: "Hard Truck 2: Recompiled" was a placeholder; the maintainer picks.
-  6. The packager's gates: the shared packager makes the download.
+  6. The package. Done for Linux: the shared packager passes every gate on f3ffdad (2026-12-22:
+     privacy, licences, glibc 2.31, setup on a clean Ubuntu 20.04, the smoke on 24.04, a second
+     launch, an old Vulkan loader). tools/release/ has its release.toml, build.sh and NOTES.md, and
+     linux.sh is gone: the shared packager makes the Linux download. windows.sh ships
+     sse_portable.h, which the players' compile needs since v0.2.46, and is for testing only until
+     the packager makes the Windows zip.
   7. .recomp.json's version and status at the release.
 
 ## Handoff (2026-10-26)

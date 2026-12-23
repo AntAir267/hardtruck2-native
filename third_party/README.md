@@ -10,7 +10,7 @@ Third-party sources fetched and built locally (not committed):
 
   (or point the Makefile at another copy: `make SDL3=/path/to/sdl3`).
 
-For the player download (tools/release/linux.sh), also (the same pieces as 1NSANE: Recompiled's and TD6's, plus innoextract):
+For the Windows test download (tools/release/windows.sh), also (the same pieces as 1NSANE: Recompiled's and TD6's, plus innoextract):
 
 - Zig 0.17.0 (MIT licence): the official Linux x86_64 build from ziglang.org, unpacked as
   zig-x86_64-linux-0.17.0/. It builds the download, and the download carries it (without doc/)

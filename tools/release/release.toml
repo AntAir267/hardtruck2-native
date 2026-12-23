@@ -1,0 +1,59 @@
+# Hard Truck 2's release, for the AntTools packager (release/README.md). `package.py . --out DIR`.
+name = "hardtruck2-recompiled"            # the bundle: usr/lib/<name>; the program usr/bin/<name>
+title = "Hard Truck 2: Recompiled"
+comment = "Hard Truck 2 - King of the Road, rebuilt from your own GOG copy"
+categories = "Game;Simulation;"
+wm_class = "hardtruck2-native"
+file_stem = "Hard_Truck_2_Recompiled"
+version_file = "tools/release/VERSION"
+icon = "assets/icon.png"
+glibc = "2.31"
+smoke_image = "24.04"     # (the game run on 24.04's Mesa, Vulkan 1.3; setup on the 20.04 floor)
+hook = "tools/release/build.sh"
+public_names = ["hardtruck2-native", "AntiStatic-Recomp-Toolkit"]   # (the user folder; the public toolkit)
+
+# FFmpeg 8.0.1 from the kit's tarball, only what the game plays: the intro film (Indeo 5) and MP3 music
+ffmpeg = ["--enable-decoder=indeo5,mp3float,mp3", "--enable-demuxer=mp3", "--enable-parser=mpegaudio",
+          "--enable-protocol=file", "--enable-swscale", "--enable-swresample", "--disable-avdevice", "--disable-avfilter"]
+parts = ["python", "capstone", "zig", "innoextract", "sdl3"]
+stubs = ["libz.so.1"]     # (Vulkan is loaded at run time, by name: AntiStatic v0.2.69)
+
+game_files = "~/.local/share/hardtruck2-native/game"
+game_manifest = "builds/ht2_gog13.manifest.sha256"
+never = ["*.exe", "*.dll", "gen/*", "*.spv", "*.pyc", "*.sav"]
+
+# the clean-machine test
+user_env = "HT2_USER"
+env_prefix = "HT2_"
+setup = ["--setup-from", "{game}", "--no-launch"]
+built = "bin/ht2"
+setup_minutes = 20
+[smoke]
+cmd = ["tests/smoke.sh"]
+# (no frame hashes: the --game path and our FFmpeg build sit in the game's memory, so a package's hashes differ from the
+#  repo's smoke.hash; a check would compare against a reference recorded from the first package that passes)
+env = { SMOKE_BIN = "{bin}", SMOKE_BUILD = "0", SMOKE_HASHES = "0", GAME = "{user}/game" }
+minutes = 15
+[relaunch]
+args = ["--test", "--frames", "120", "--user", "{user}/relaunch"]
+env = { HT2_GPU_OFFSCREEN = "1" }
+minutes = 5
+
+[old_loader]
+# (20.04's Vulkan loader, 1.2, before 24.04's 1.3 driver: a player on an old system with a new GPU driver)
+# (the built game, started directly, twice: {run} is own-loader, then old-loader; 600 frames, as its Vulkan
+#  line comes at 5 s)
+args = ["--game", "{user}/game", "--test", "--frames", "600", "--user", "{user}/{run}", "--logfile", "{user}/{run}/run.log"]
+env = { HT2_GPU_OFFSCREEN = "1" }
+log = "{user}/{run}/run.log"
+expect = 'Vulkan: .+\(offscreen\), depth format'
+refuse = 'too old|no device with Vulkan'
+minutes = 5
+
+[licences.game]
+copy = [{ from = "LICENSE", as = "LICENSE" }, { from = "CREDITS.md", as = "CREDITS.md" },
+        { from = "third_party/antistatic/LICENSE", as = "AntiStatic-LICENSE.txt" }]
+claims = ["lib/libruntime.a", "include/", "builds/", "tools/", "FUNCS_SHA256", "VERSION"]
+[licences.sdl3]
+claims = ["lib/libSDL3.a"]
+also = ["SDL3-LICENSE.txt"]

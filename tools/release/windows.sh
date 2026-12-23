@@ -1,6 +1,7 @@
 #!/bin/bash
 # tools/release/windows.sh OUT_DIR: the Windows download (a zip), with no part of the game in it,
-# cross-built on Linux with Zig. Run it after linux.sh in the same checkout (its gen/: the
+# cross-built on Linux with Zig. For testing only: the Windows download moves to the shared packager that
+# makes the Linux one (release.toml). Run it after `make gen/funcs.h` in the same checkout (gen/: the
 # translation of the player-to-be's king.exe, whose declarations the runtime is compiled against;
 # FUNCS_SHA256).
 #
@@ -22,7 +23,7 @@ T=x86_64-windows-gnu
 for need in "$Z" "$W/sdl3/lib/libSDL3.a" "$W/ffmpeg/lib/libavcodec.a" "$W/zlib/lib/libz.a" \
             "$W/vulkan/lib/libvulkan-1.a" "$ZW/zig.exe" "$W/python-win/python/python.exe" \
             "$W/capstone-win/capstone" gen/funcs.h; do
-    [ -e "$need" ] || { echo "missing $need (third_party/README.md; run linux.sh first for gen/)"; exit 1; }
+    [ -e "$need" ] || { echo "missing $need (third_party/README.md; run make gen/funcs.h first)"; exit 1; }
 done
 
 R=$ROOT/build/win
@@ -69,7 +70,7 @@ mkdir -p "$B/lib" "$B/include" "$B/builds" "$B/tools" "$B/licenses"
 echo "== the bundle: the runtime and its libraries, the translator's files"
 cp "$R/libruntime.a" "$R/ht2.res" "$W/sdl3/lib/libSDL3.a" "$W/zlib/lib/libz.a" "$W/vulkan/lib/libvulkan-1.a" "$B/lib/"
 cp "$W"/ffmpeg/lib/lib*.a "$B/lib/"
-cp $TK/runtime/cpu/cpu.h $TK/runtime/cpu/tables.h $TK/runtime/win32/runtime.h runtime/port.h "$B/include/"
+cp $TK/runtime/cpu/cpu.h $TK/runtime/cpu/sse_portable.h $TK/runtime/cpu/tables.h $TK/runtime/win32/runtime.h runtime/port.h "$B/include/"
 cp builds/ht2_gog13.py builds/ht2_gog13.manifest.sha256 "$B/builds/"
 sha256sum gen/funcs.h | cut -c1-64 > "$B/FUNCS_SHA256"
 REL=$(cat tools/release/VERSION)
