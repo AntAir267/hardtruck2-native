@@ -1,5 +1,7 @@
-/* The fixes of KoTR Modern Patch 1.05 as an option (modern_patch, MORE OPTIONS > Modern Patch), off by
-   default: with it off every hook here returns at once and the game runs as shipped.
+/* The fixes of KoTR Modern Patch 1.05 as two options in MORE OPTIONS, both off by default: Patch repairs
+   (modern_patch: things that were broken) and Patch driving (modern_patch_driving: how trucks,
+   trailers and traffic behave). With both off every hook here returns at once and the game runs as
+   shipped.
 
    KoTR Modern Patch is by aleko2144, with the queue sorting and cabin camera fixes by Silent
    (CookiePLMonster): https://github.com/aleko2144/KoTR_Modern_Patch (commit 52cb0451). What each fix changes
@@ -32,7 +34,7 @@
 #include "options.h"
 #include "funcs.h"
 
-static int on;
+static int on, driving;            /* the repairs; the driving */
 
 /* the first time each fix does something, for the log */
 #define SEEN(what) do { static int seen; if (!seen) { seen = 1; LOG(LOG_ALWAYS, "modern patch: %s", what); } } while (0)
@@ -135,7 +137,7 @@ static int ext_camera(CPU *c)
 
 /* ---- driving ---- */
 
-/* the numbers the game reads elsewhere while the option is on (made then: with it off the game's own
+/* the numbers the game reads elsewhere while an option is on (made then: with both off the game's own
    memory is laid out as always) */
 static uint32_t nums;
 enum { N_CABIN = 0, N_REPULSE = 8, N_AI_DIST = 16, N_AI_STEP = 24, N_AI_SEE = 32, N_SIZE = 40 };
@@ -145,7 +147,7 @@ enum { N_CABIN = 0, N_REPULSE = 8, N_AI_DIST = 16, N_AI_STEP = 24, N_AI_SEE = 32
    road under 10 m. */
 static int ai_look(CPU *c)
 {
-    if (!on || CALLER(c) != 0x4d4ea7) return 0;
+    if (!driving || CALLER(c) != 0x4d4ea7) return 0;
     uint32_t player = ARG(0);
     F_004cfc30_orig(c);
     if (!(c->eax & 0xff)) return 1;
@@ -170,7 +172,7 @@ static int ai_look(CPU *c)
 #define STEERING_HELP 0x67337cu
 static int hitch_push(CPU *c)
 {
-    if (!on) return 0;
+    if (!driving) return 0;
     uint32_t from = CALLER(c), f = ARG(0);
     float k = from == 0x55a784 ? 0.8f : from == 0x55a79f ? 4.5f : 1.0f;
     if (k == 1.0f) return 0;
@@ -181,7 +183,7 @@ static int hitch_push(CPU *c)
 }
 static int road_train(CPU *c)
 {
-    if (!on || CALLER(c) != 0x55d0a1 || c->ecx != R32(PLAYER_VEHICLE)) return 0;
+    if (!driving || CALLER(c) != 0x55d0a1 || c->ecx != R32(PLAYER_VEHICLE)) return 0;
     uint32_t sim = R32(c->ecx + 0x5460) + 0x2768;           /* the physics' "simulator" flag */
     if (!R32(sim)) return 0;
     SEEN("road train in the simulator");
@@ -203,11 +205,13 @@ void modernpatch_options(void)
 {
     static double turn;
     static float life;
-    int want = !strcasecmp(option_str("modern_patch", "off"), "on");
-    if (want == on) return;
-    on = want;
-    LOG(LOG_ALWAYS, "modern patch: %s", on ? "on" : "off");
-    if (on && !nums) {
+    int fix = !strcasecmp(option_str("modern_patch", "off"), "on");
+    int drive = !strcasecmp(option_str("modern_patch_driving", "off"), "on");
+    if (fix == on && drive == driving) return;
+    on = fix;
+    driving = drive;
+    LOG(LOG_ALWAYS, "modern patch: repairs %s, driving %s", on ? "on" : "off", driving ? "on" : "off");
+    if (!nums) {
         nums = galloc(N_SIZE);
         WF64(nums + N_CABIN, 1e30);       /* CabinCamFix (Silent): the cab was lowered twice; never the second time */
         WF64(nums + N_REPULSE, 1.0);      /* CollisionsFix: things that touch part properly (was 0.2) */
@@ -218,11 +222,11 @@ void modernpatch_options(void)
         life = RF32(DUST_LIFE);
     }
     rm_mp_cabin = on ? nums + N_CABIN : 0x64a658u;
-    rm_mp_repulse = on ? nums + N_REPULSE : 0x64a830u;
-    rm_mp_ai_dist = on ? nums + N_AI_DIST : 0x64a718u;
-    rm_mp_ai_step = on ? nums + N_AI_STEP : 0x64c0b0u;
-    rm_mp_ai_see = on ? nums + N_AI_SEE : 0x64ba70u;
-    rc_mp_unhitch = on ? 0 : 1;
+    rm_mp_repulse = driving ? nums + N_REPULSE : 0x64a830u;
+    rm_mp_ai_dist = driving ? nums + N_AI_DIST : 0x64a718u;
+    rm_mp_ai_step = driving ? nums + N_AI_STEP : 0x64c0b0u;
+    rm_mp_ai_see = driving ? nums + N_AI_SEE : 0x64ba70u;
+    rc_mp_unhitch = driving ? 0 : 1;
     WF64(CAMERA_TURN, on ? 0.70 : turn);
     WF32(DUST_LIFE, on ? 0.35f : life);
 }

@@ -514,7 +514,8 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   later exception could go round for ever, frozen with nothing in the log; the game has 136 functions
   with try blocks). Rebuild only. [verified: full check and both smokes exactly as on v0.2.69; no
   route here is known to throw, so the fix itself is covered by the toolkit's own test]
-- What a first release still needs (none of it started; publishing needs the maintainer's yes):
+- What a first release needed, and what is still open after it (0.1.0-alpha, Linux only, went ahead of 1 and 3 by the
+  maintainer's choice; its notes say the game hasn't been played through):
   1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
      controller (never tried by the maintainer), on the laptop and the Deck.
   2. Known gaps: the instrument bar stays 4:3 in widescreen; the Windows build never ran on real
@@ -542,7 +543,7 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      takes it: those need their own keys in the route.
   4. README.md: the release's download section, what works and what doesn't, the name.
   5. The name. Done: "Hard Truck 2: Recompiled" stays (2026-12-23), now also the game's window title.
-  6. The package. Done for Linux: the shared packager passes every gate on f3ffdad (2026-12-22:
+  6. The package. Done for Linux: the shared packager passes every gate (2026-12-22:
      privacy, licences, glibc 2.31, setup on a clean Ubuntu 20.04, the smoke on 24.04, a second
      launch, an old Vulkan loader). tools/release/ has its release.toml, build.sh and NOTES.md, and
      linux.sh is gone: the shared packager makes the Linux download. windows.sh ships
@@ -571,16 +572,18 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   achievements, no Workshop. [verified: tests/install_check.sh on both copies (whole, damaged,
   missing, changed); the drive's pictures identical to GOG's; the films within 3 levels of 255 on
   average] [guess: Windows paths, not run]
-- **Modern Patch** (option modern_patch, off by default; runtime/modernpatch.c): the nine code fixes of aleko2144's KoTR
+- **Modern Patch** (two options, both off by default: modern_patch, the repairs, and modern_patch_driving;
+  runtime/modernpatch.c): the nine code fixes of aleko2144's KoTR
   Modern Patch 1.05 (MIT), with no change to the translator: hooks at function entries that look at the
   caller, and operands and constants the translator lets the runtime move (MEM_OVERRIDES, CONSTS).
   Repairs: Greystone's pause, the cab's height, fitted parts and fuel on changing trucks, gears above 9,
   the dust's direction, the outside camera. Driving: semi-trailers, collisions, traffic on narrow
-  roads. Nothing is allocated until it is turned on, so with it off the game's memory is as shipped.
+  roads. Nothing is allocated until one is turned on, so with both off the game's memory is as shipped.
   Its default for collision_coeff has no effect here (TRUCK.INI sets the key); its edited maps and
   vehicles are the game's files and aren't taken.
 - Checks: tests/variants.sh runs one build's variants side by side (GOG, Steam, patch on, lockstep, both films, the
-  launcher's compile); tests/route.sh tries a scripted route. The options page's twelfth row moves the
+  launcher's compile); tests/route.sh tries a scripted route; tests/saves.sh takes a load, saves,
+  and opens the save with the patch options off and on, both ways [verified: all four]. The options page's new rows move the
   game's allocations, so tests/smoke.hash was recorded again.
 
 ## Handoff (2026-10-26)
@@ -624,7 +627,7 @@ work/rea (king.exe, GetAVIInfo.dll). Lockstep: tools/lockstep.py --seed <folder 
 `antistatic` (push guarded: its pushRemote is a dead remote). Toolkit pinned at v0.2.0 in
 third_party/antistatic; runtime/ keeps port.h, port.c (hooks), and the game's own files (game,
 menu, widescreen, padgame, dplay, dshow, vfw, getaviinfo, inifile, native_*); the translator and
-the rest of the runtime are deleted. Baselines of master (commit dce2763) recorded on the build PC with
+the rest of the runtime are deleted. Baselines of master from before the move recorded on the build PC with
 tools/dev/baseline.sh (lavapipe): work/baseline_t7 (race.hash; menus/yard/drive through both
 renderers: hashes and presents, sums.txt), and master's translation in work/baseline_gen.
 State: builds; stops at start-up on toolkit gaps. The list sent to the toolkit's maintainers is

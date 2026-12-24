@@ -6,7 +6,7 @@
   (public domain), a git submodule in third_party/antistatic. This port's own runtime/ holds what
   is Hard Truck 2's: its hooks, the MORE OPTIONS page, widescreen, the controller layout, the movie
   and music players.
-- The Modern Patch option (runtime/modernpatch.c) has the code fixes of
+- The Modern Patch options (runtime/modernpatch.c) has the code fixes of
   [KoTR Modern Patch](https://github.com/aleko2144/KoTR_Modern_Patch) by aleko2144, with the queue sorting and cabin
   camera fixes by Silent (CookiePLMonster), written anew for this port. MIT licence, copyright (c) 2026
   aleko2144; the notice is in that file.

@@ -90,8 +90,10 @@ static const char *const help[][2] = {
     {"rumble", "rumble: on (the game's force feedback on the controller's motors) or off"},
     {"controller_deadzone", "controller_deadzone: the sticks' dead zone against resting drift, percent"},
     {"renderer", "renderer: original (the D3D stand-in lights the meshes) or native (the GPU does: being built)"},
-    {"modern_patch", "modern_patch: on (the fixes of aleko2144's KoTR Modern Patch: trailers, collisions, traffic, "
-                     "outside camera, the Greystone pause, fuel tanks) or off (the game as shipped)"},
+    {"modern_patch", "modern_patch: on (the repairs of aleko2144's KoTR Modern Patch: outside camera, cab height, "
+                     "the Greystone pause, fuel tanks, gears above 9, dust) or off (the game as shipped)"},
+    {"modern_patch_driving", "modern_patch_driving: on (Modern Patch's changes to how it drives: semi-trailers, "
+                             "collisions, traffic on narrow roads) or off (the game as shipped)"},
     {NULL, NULL}};
 
 const char *port_option_help(const char *key)
@@ -108,7 +110,7 @@ int port_option_default(int i, const char **key, const char **value)
         {"display", "window"}, {"resolution", "native"}, {"widescreen", "on"}, {"antialiasing", "off"},
         {"textures", "original"}, {"colour_precision", "original"}, {"vsync", "on"},
         {"frame_limit", "off"}, {"render_thread", "on"}, {"rumble", "on"}, {"controller_deadzone", "6"},
-        {"modern_patch", "off"}};
+        {"modern_patch", "off"}, {"modern_patch_driving", "off"}};
     if (i < 0 || i >= (int)(sizeof def / sizeof def[0]))
         return 0;
     *key = def[i][0];
