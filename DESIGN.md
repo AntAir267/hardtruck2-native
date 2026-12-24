@@ -523,8 +523,8 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      1 s freeze at a sector boundary, side-collision locks, the info panel past gear 9, fuel lost
      when swapping trucks) and D2GI's known defects (rain direction, North Harbor bridge lighting,
      minimap) are unchecked here (behaviour only: their code isn't used).
-  3. A scripted run covering several jobs: today's routes stop at driving out of the yard (frame
-     2600). Needed: take a cargo order, drive it to another town, deliver and get paid, refuel,
+  3. A scripted run covering several jobs: today's routes stop shortly after driving out of the yard
+     (frame 2600). Needed: take a cargo order, drive it to another town, deliver and get paid, refuel,
      cross a sector boundary, save and load; and a second region. Not built. Plan (2026-12-22): a
      --test-only driver in the port that uses the game's own order and route code and steers through
      the normal controls, so the physics and rules stay the game's. What it can stand on:
@@ -549,6 +549,39 @@ for every port's downloads, with privacy, licence and clean-machine checks).
      sse_portable.h, which the players' compile needs since v0.2.46, and is for testing only until
      the packager makes the Windows zip.
   7. .recomp.json's version and status at the release.
+
+### 17. Steam's copy, the Modern Patch option, and tests that drive (2026-12-24)
+- **The triggers did nothing from the toolkit move (2026-11-24) until now.** The toolkit's joystick has the left stick on
+  Y and the triggers together on Z; this port's layout (padgame.c, every kmjin.ini and profile made
+  since) has the triggers on Y. port_pad_send swaps them back, so old profiles keep working.
+  [verified: a scripted controller: RT to 64 km/h, LT to a stop; before, 0 km/h]
+- **No check had ever driven.** The engine runs at the start and Space, its key, turns it off: every scene pressed it
+  first and then sat at 0 km/h (section 10's "engine start, driving" too). Now: tests/smoke.sh drives with
+  a controller, brakes and drives off again, and fails when the view hasn't changed; full_check.sh's
+  lockstep drives with the keyboard from frame 1560 to 2100. [verified: IDENTICAL, 2100 frames]
+  Baselines of the drive and race scenes from before this show the parked truck; the new ones are
+  work/baseline_1224.
+- **Steam's copy** (build 27061657): king.exe's code, data and resources are GOG's to the byte. Header
+  fields differ (12 dwords), and a 4 KB .idata section adds one import, ht2ach.dll (achievements).
+  tools/install.py steam_exe() takes that off; the result must have GOG's SHA-256. 329 of the
+  release's 341 files are the same; kotr.avi and kotrDemo.avi are Cinepak instead of Indeo 5 (vfw.c takes
+  both), and LOAD.RES, MESS.TXT, kmjin.ini and dxcfg.ini are Steam's own: accepted as they are, so
+  a Steam update to them doesn't stop a set-up. Any other changed file is refused. The launcher
+  looks in every library Steam's libraryfolders.vdf lists (--find prints what it finds). No
+  achievements, no Workshop. [verified: tests/install_check.sh on both copies (whole, damaged,
+  missing, changed); the drive's pictures identical to GOG's; the films within 3 levels of 255 on
+  average] [guess: Windows paths, not run]
+- **Modern Patch** (option modern_patch, off by default; runtime/modernpatch.c): the nine code fixes of aleko2144's KoTR
+  Modern Patch 1.05 (MIT), with no change to the translator: hooks at function entries that look at the
+  caller, and operands and constants the translator lets the runtime move (MEM_OVERRIDES, CONSTS).
+  Repairs: Greystone's pause, the cab's height, fitted parts and fuel on changing trucks, gears above 9,
+  the dust's direction, the outside camera. Driving: semi-trailers, collisions, traffic on narrow
+  roads. Nothing is allocated until it is turned on, so with it off the game's memory is as shipped.
+  Its default for collision_coeff has no effect here (TRUCK.INI sets the key); its edited maps and
+  vehicles are the game's files and aren't taken.
+- Checks: tests/variants.sh runs one build's variants side by side (GOG, Steam, patch on, lockstep, both films, the
+  launcher's compile); tests/route.sh tries a scripted route. The options page's twelfth row moves the
+  game's allocations, so tests/smoke.hash was recorded again.
 
 ## Handoff (2026-10-26)
 State: playable headless and in a window: menus, loading, driving, keyboard and controller.

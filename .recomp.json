@@ -12,5 +12,5 @@
   "started": "2026-10-26",
   "maintainers": [{ "name": "AntAir267", "link": "https://github.com/AntAir267" }],
   "help": ["Playing it start to finish and reporting bugs", "Testing the Windows build on real Windows"],
-  "notes": "Bring your own GOG copy: the launcher translates and compiles king.exe on your computer. Controller support with rumble, widescreen and resolution options in the game's own menu, optional native Vulkan renderer."
+  "notes": "Bring your own copy (Steam or GOG): the launcher translates and compiles king.exe on your computer. Controller support with rumble, widescreen and resolution options in the game's own menu, optional native Vulkan renderer."
 }

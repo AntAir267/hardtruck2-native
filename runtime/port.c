@@ -3,13 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <unistd.h>
+#include <time.h>
 #include "runtime.h"
 #include "options.h"
 
 void ddraw_init(void), widescreen_init(void), widescreen_options(void), padgame_init(void);
 void menu_init(void), native_init(void), vk_options(void), padgame_frame(unsigned long frame);
 void d3d_native_set(int on);
+void modernpatch_init(void), modernpatch_options(void);
 
 /* DirectDraw and Direct3D 7 (the toolkit's d3d7), then the port's widescreen and controller code */
 void port_graphics_init(void)
@@ -24,6 +25,7 @@ void port_runtime_ready(void)
 {
     menu_init();
     native_init();
+    modernpatch_init();
 }
 
 /* the MORE OPTIONS page changed something (the toolkit's options_changed did its own first) */
@@ -31,6 +33,7 @@ void port_options_changed(void)
 {
     widescreen_options();
     vk_options();
+    modernpatch_options();
     d3d_native_set(!strcasecmp(option_str("renderer", "original"), "native"));
 }
 
@@ -62,7 +65,7 @@ void port_pad_frame(unsigned long frame)
     }
     if (hang_at >= 0 && frame >= (unsigned long)hang_at) {
         LOG(LOG_ALWAYS, "HT2_TEST_HANG: the game thread stops at frame %lu", frame);
-        for (;;) pause();
+        for (;;) nanosleep(&(struct timespec){1, 0}, NULL);      /* (Windows has no pause()) */
     }
     padgame_frame(frame);
 }
@@ -87,6 +90,8 @@ static const char *const help[][2] = {
     {"rumble", "rumble: on (the game's force feedback on the controller's motors) or off"},
     {"controller_deadzone", "controller_deadzone: the sticks' dead zone against resting drift, percent"},
     {"renderer", "renderer: original (the D3D stand-in lights the meshes) or native (the GPU does: being built)"},
+    {"modern_patch", "modern_patch: on (the fixes of aleko2144's KoTR Modern Patch: trailers, collisions, traffic, "
+                     "outside camera, the Greystone pause, fuel tanks) or off (the game as shipped)"},
     {NULL, NULL}};
 
 const char *port_option_help(const char *key)
@@ -102,7 +107,8 @@ int port_option_default(int i, const char **key, const char **value)
     static const char *const def[][2] = {
         {"display", "window"}, {"resolution", "native"}, {"widescreen", "on"}, {"antialiasing", "off"},
         {"textures", "original"}, {"colour_precision", "original"}, {"vsync", "on"},
-        {"frame_limit", "off"}, {"render_thread", "on"}, {"rumble", "on"}, {"controller_deadzone", "6"}};
+        {"frame_limit", "off"}, {"render_thread", "on"}, {"rumble", "on"}, {"controller_deadzone", "6"},
+        {"modern_patch", "off"}};
     if (i < 0 || i >= (int)(sizeof def / sizeof def[0]))
         return 0;
     *key = def[i][0];

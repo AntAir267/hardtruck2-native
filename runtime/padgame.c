@@ -57,6 +57,21 @@ static const char profile[] =
     "VVK_SELL                   = J povB2    (VK_JOYPOVBUTTON_01)\r\n"
     "\r\n";
 
+/* The toolkit's joystick has the left stick on Y and the triggers together on Z, as Windows gives an Xbox
+   controller. This port's layout (above, and in every kmjin.ini and driver's profile made since its
+   first version) has them the other way round: the triggers on Y (A2: RT accelerates), the left stick up and
+   down on Z. The state is the toolkit's own copy, about to be sent: changed here, it sends the rest. */
+int port_pad_send(int joy, const PadState *in)
+{
+    (void)joy;
+    PadState *st = (PadState *)in;
+    int stick = st->axis[PAD_LY], pedals = st->axis[PAD_LT] - st->axis[PAD_RT];
+    st->axis[PAD_LY] = pedals < -32768 ? -32768 : pedals > 32767 ? 32767 : pedals;
+    st->axis[PAD_LT] = stick;             /* (Z is LT - RT) */
+    st->axis[PAD_RT] = 0;
+    return 0;
+}
+
 const char *padgame_device_name(const char *name)
 {
     (void)name;

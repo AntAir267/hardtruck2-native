@@ -22,7 +22,7 @@ For the Windows test download (tools/release/windows.sh), also (the same pieces 
 - FFmpeg 8.0.1 (LGPL 2.1 or later): ffmpeg-8.0.1.tar.xz from ffmpeg.org (sha256
   05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41), unpacked as
   ffmpeg-8.0.1/ and built with that Zig into ffmpeg-rel/, only what Hard Truck 2 uses (the Indeo 5
-  video and MP3 decoders, the MP3 demuxer and parser, swscale, swresample): configure in ffmpeg-build/ with
+  and Cinepak video and MP3 decoders, the MP3 demuxer and parser, swscale, swresample): configure in ffmpeg-build/ with
   --prefix=../ffmpeg-rel --cc, --ar and --ranlib the Zig ones, then the options the release
   script writes into the download's licenses/FFmpeg-BUILD.txt; then HAVE_SYSCTL 0 in config.h
   (glibc 2.31 has no sys/sysctl.h), make, make install. The download carries the tarball (the

@@ -108,7 +108,7 @@ player's computer, so they can be replaced) with Zig 0.17.0 for x86_64-windows-g
   configure --target-os=mingw32 --arch=x86_64 --enable-cross-compile --enable-static --disable-shared
     --disable-programs --disable-doc --disable-network --disable-autodetect --disable-everything
     --disable-x86asm --disable-debug --enable-w32threads
-    --enable-decoder=indeo5,mp3float,mp3 --enable-demuxer=mp3 --enable-parser=mpegaudio
+    --enable-decoder=indeo5,cinepak,mp3float,mp3 --enable-demuxer=mp3 --enable-parser=mpegaudio
     --enable-protocol=file --enable-swscale --enable-swresample --disable-avdevice --disable-avfilter
 EOF2
 cp "$ZW/LICENSE" "$L/Zig-LICENSE.txt"

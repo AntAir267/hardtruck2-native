@@ -1,7 +1,7 @@
 /* MSVFW32 (Video for Windows codecs): Hard Truck 2's movies (kotr.avi, kotrDemo.avi: Indeo Video
-   5, 'IV50') are read by the game itself (mmio, with GetAVIInfo's index: getaviinfo.c) and decoded
-   through ICOpen / ICSendMessage / ICDecompress, the job Windows' ir50_32.dll did. Here FFmpeg's
-   Indeo 5 decoder does it, converting to the BITMAPINFOHEADER the game asks for (16-bit 555 or
+   5, 'IV50', in GOG's copy; Cinepak, 'cvid', in Steam's) are read by the game itself (mmio, with
+   GetAVIInfo's index: getaviinfo.c) and decoded through ICOpen / ICSendMessage / ICDecompress, the
+   job Windows' ir50_32.dll and iccvid.dll did. Here FFmpeg's decoders do it, converting to the BITMAPINFOHEADER the game asks for (16-bit 555 or
    with BI_BITFIELDS masks, 24 or 32-bit; bottom-up when biHeight > 0). 8-bit output is refused.
 
    ICDecompress is cdecl (VFWAPIV); the others are stdcall. */
@@ -45,16 +45,18 @@ typedef struct {
 static Codec *ics[MAXIC];
 static Codec *ic_of(uint32_t h) { return h >= 1 && h <= MAXIC ? ics[h - 1] : NULL; }
 
-static int indeo(uint32_t handler)
+static int codec_id(uint32_t handler)                    /* 0: none of the movies' */
 {
     uint32_t up = handler & ~0x20202020u;                /* 'iv50' and 'IV50' */
-    return up == (FCC('I', 'V', '5', '0') & ~0x20202020u);
+    if (up == (FCC('I', 'V', '5', '0') & ~0x20202020u)) return AV_CODEC_ID_INDEO5;
+    if (up == FCC('C', 'V', 'I', 'D')) return AV_CODEC_ID_CINEPAK;
+    return 0;
 }
 
 API(MSVFW32, ICOpen, 3)
 {
     uint32_t t = ARG(0), h = ARG(1);
-    if (t != FCC('v', 'i', 'd', 'c') || !indeo(h)) {
+    if (t != FCC('v', 'i', 'd', 'c') || !codec_id(h)) {
         LOG(LOG_ALWAYS, "ICOpen('%.4s', '%.4s'): no such codec", (char *)&t, (char *)&h);
         return 0;
     }
@@ -107,12 +109,12 @@ static int out_format(uint32_t bi)
     return -1;
 }
 
-static int in_ok(uint32_t bi) { return bi && indeo(R32(bi + 16)); }
+static int in_ok(uint32_t bi) { return bi && codec_id(R32(bi + 16)); }
 
 static uint32_t begin(Codec *k, uint32_t bin, uint32_t bout)
 {
     codec_end(k);
-    const AVCodec *c = avcodec_find_decoder(AV_CODEC_ID_INDEO5);
+    const AVCodec *c = avcodec_find_decoder(codec_id(R32(bin + 16)));
     if (!c || !(k->cc = avcodec_alloc_context3(c)))
         return ICERR_ERROR;
     k->cc->width = (int)R32(bin + 4);
@@ -126,7 +128,7 @@ static uint32_t begin(Codec *k, uint32_t bin, uint32_t bout)
     k->dw = (int)R32(bout + 4);
     k->dh = (int32_t)R32(bout + 8);
     k->dfmt = out_format(bout);
-    LOG(LOG_ALWAYS, "Indeo 5: %dx%d to %dx%d, %u-bit (compression %u)", k->cc->width, k->cc->height, k->dw, k->dh,
+    LOG(LOG_ALWAYS, "%s: %dx%d to %dx%d, %u-bit (compression %u)", c->name, k->cc->width, k->cc->height, k->dw, k->dh,
         R16(bout + 14), R32(bout + 16));
     return k->dfmt < 0 ? ICERR_BADFORMAT : ICERR_OK;
 }

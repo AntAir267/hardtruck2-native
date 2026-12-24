@@ -14,13 +14,17 @@ libavutil), zlib, and SDL3 3.4.18 or later built as a static library in third_pa
 (third_party/README.md says how). glslangValidator is needed only after a
 shader in the toolkit changes.
 
-1. Put the game's files in ~/.local/share/hardtruck2-native/game from your own GOG copy, with
-   either the installer or an installed folder:
+1. Put the game's files in ~/.local/share/hardtruck2-native/game from your own copy, Steam's or
+   GOG's installed folder or GOG's installer:
 
+       python3 tools/install.py "$HOME/.local/share/Steam/steamapps/common/Hard Truck 2 King of the Road"
        python3 tools/install.py setup_hard_truck_2_king_of_the_road_1.3_amd_rdna_fix_(52932).exe
 
-   Every file is checked against builds/ht2_gog13.manifest.sha256; only GOG's 1.3 release is
-   supported (king.exe's hash is in builds/ht2_gog13.py).
+   The source is only read. Version 1.3 is supported: every file is checked against
+   builds/ht2_gog13.manifest.sha256 (GOG's). Steam's king.exe is the same program with a loader for its
+   achievements added; install.py takes that off, and the result must be GOG's file to the byte.
+   Steam's own versions of the films, texts, controller profiles and settings are accepted as
+   they are. tests/install_check.sh FOLDER... tries all this on installed copies.
 2. `make` translates king.exe into gen/ and builds build/ht2. `make install` adds it to the
    applications menu.
 3. `build/ht2` runs the game in a window. `--test` makes a run deterministic (for --hash and

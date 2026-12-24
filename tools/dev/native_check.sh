@@ -12,7 +12,7 @@ if [ "${LOCKSTEP:-1}" = 1 ]; then
     mkdir -p work/seed
     sed -e "s/^fullscreen=off/fullscreen=on/" -e "s/^d3d=off/d3d=on/" $G/TRUCK.INI > work/seed/TRUCK.INI; rm -f work/seed/options.txt
     timeout 1800 .venv/bin/python tools/lockstep.py --game $G --seed work/seed --frames 1800 --no-bisect \
-        --keys "200:ESCAPE*4,300:RETURN*4,400:RETURN*4,1500:SPACE*4,1560:UP*200" 2>&1 | tail -1 | sed 's/^/lockstep: /' >> $OUT
+        --keys "200:ESCAPE*4,300:RETURN*4,400:RETURN*4,1560:UP*240" 2>&1 | tail -1 | sed 's/^/lockstep: /' >> $OUT
 fi
 if [ "${PIXELS:-1}" = 1 ]; then
     tools/dev/compare_render.sh "env:HT2_NATIVE=0" "env:HT2_NOTHING=1" > /dev/null 2>&1

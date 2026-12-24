@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Install the game's files for Hard Truck 2 native from your own GOG copy.
+"""Install the game's files for Hard Truck 2: Recompiled from your own copy (Steam or GOG).
 
     tools/install.py SOURCE [--to DIR] [--innoextract PATH]
 
 SOURCE is the GOG installer (setup_hard_truck_2_king_of_the_road_1.3_amd_rdna_fix_(52932).exe),
-unpacked with innoextract without running it, or a folder where the game is installed (GOG
-Galaxy, the installer under Windows or Wine). DIR defaults to ~/.local/share/hardtruck2-native/game,
+unpacked with innoextract without running it, or a folder where the game is installed (Steam's
+steamapps/common/Hard Truck 2 King of the Road, GOG Galaxy, the installer under Windows or Wine).
+SOURCE is only read. DIR defaults to ~/.local/share/hardtruck2-native/game,
 the folder the Makefile and the game look in.
 
 Only the game's own files are copied: the 341 of the GOG 1.3 release
 (builds/ht2_gog13.manifest.sha256), each checked against its hash; GOG's extras (the installer's
 redistributables, icons) are left out. king.exe must be the release the translator knows
-(builds/*.py, SHA256)."""
-import argparse, glob, hashlib, os, re, shutil, subprocess, sys, tempfile
+(builds/*.py, SHA256).
+
+Steam's copy has the same program: only header fields differ, plus one small section that loads
+Steam's achievements DLL. steam_exe() takes that off again, and the result must be GOG's king.exe
+to the byte (the same SHA256). Steam's films, texts, controller profiles and settings files are
+its own (VARIES), and its achievement, Workshop and frame limiter files are not copied."""
+import argparse, glob, hashlib, os, re, shutil, struct, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_TO = os.path.expanduser('~/.local/share/hardtruck2-native/game')
@@ -44,6 +50,35 @@ def manifest():
         h, p = line.rstrip('\n').split('  ', 1)
         out.append((p, h))
     return out
+
+
+# the release's files that Steam's copy has in its own version, or that the port doesn't use
+VARIES = {'dxcfg.ini', 'kmjin.ini', 'kotr.avi', 'kotrdemo.avi', 'load.res', 'mess.txt', 'truck.ini'}
+UNUSED = {'dxcfg.exe', 'dxcfg.ini', 'ddraw.dll'}
+
+
+def unused(rel):
+    return rel.lower() in UNUSED or rel.lower().startswith('goggame-')
+
+
+def steam_exe(d):
+    """Steam's king.exe (bytes) without its added import section, or None when it isn't one"""
+    try:
+        pe = struct.unpack_from('<I', d, 0x3c)[0]
+        n, opt = struct.unpack_from('<H', d, pe + 6)[0], pe + 24
+        sec = opt + struct.unpack_from('<H', d, pe + 20)[0]
+        name, _, va, rawsize, raw = struct.unpack_from('<8sIIII', d, sec + 40 * (n - 1))
+        if n != 5 or name.rstrip(b'\0') != b'.idata' or raw + rawsize != len(d):
+            return None
+        out = bytearray(d[:raw])
+        struct.pack_into('<H', out, pe + 6, n - 1)
+        out[sec + 40 * (n - 1):sec + 40 * n] = bytes(40)
+        struct.pack_into('<I', out, opt + 8, struct.unpack_from('<I', d, opt + 8)[0] - rawsize)   # SizeOfInitializedData
+        struct.pack_into('<I', out, opt + 56, va)                          # SizeOfImage: up to the added section
+        struct.pack_into('<II', out, opt + 104, 0x268690, 0x140)           # the program's own import table
+        return bytes(out)
+    except struct.error:
+        return None
 
 
 def find_ci(top, rel):
@@ -92,17 +127,24 @@ def main():
                 raise SystemExit(f'{src}: innoextract could not unpack it: {r.stderr.strip()[-300:]}')
             top = tmp
         files = manifest()
+        e = find_ci(top, 'king.exe')
+        plain = steam_exe(open(e, 'rb').read()) if e else None
+        steam = plain is not None and hashlib.sha256(plain).hexdigest() in known_builds()
         missing, bad = [], []
         os.makedirs(to, exist_ok=True)
         for i, (rel, h) in enumerate(files):
             p = find_ci(top, rel)
             if not p:
-                missing.append(rel)
+                if not (steam and unused(rel)):
+                    missing.append(rel)
                 continue
             dst = os.path.join(to, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(p, dst)
-            if sha256(dst) != h:
+            if steam and rel.lower() == 'king.exe':
+                open(dst, 'wb').write(plain)
+            else:
+                shutil.copyfile(p, dst)
+            if sha256(dst) != h and not (steam and (rel.lower() in VARIES or unused(rel))):
                 bad.append(rel)
             if i % 40 == 0:
                 print(f'copying the game files ({i}/{len(files)}) ...', flush=True)
@@ -111,17 +153,20 @@ def main():
             shutil.rmtree(tmp, ignore_errors=True)
     exe = os.path.join(to, 'king.exe')
     if not os.path.exists(exe):
-        raise SystemExit(f'{src}: no king.exe (is it Hard Truck 2 - King of the Road from GOG?)')
+        raise SystemExit(f'{src}: no king.exe (is it Hard Truck 2 - King of the Road, from Steam or GOG?)')
     build = known_builds().get(sha256(exe))
+    if steam and (missing or bad):
+        print("Steam can repair its copy: the game's Properties, Installed Files, Verify integrity of game files")
     if missing:
         print(f'warning: {len(missing)} of the release\'s files not found, e.g. {", ".join(missing[:5])}')
     if bad:
-        print(f'warning: {len(bad)} files differ from the GOG 1.3 release, e.g. {", ".join(bad[:5])}')
+        print(f'warning: {len(bad)} files differ from the 1.3 release, e.g. {", ".join(bad[:5])}')
     if not build:
         print(f'king.exe has sha256 {sha256(exe)}, a release the translator has no build for (builds/): '
               'the copy is kept, but it will not run until one is added')
         sys.exit(2)
-    print(f'king.exe is the {build} release: {len(files) - len(missing)} files ready in {to}')
+    print(f'king.exe is the {build} release{" (from Steam)" if steam else ""}: '
+          f'{sum(len(f) for _, _, f in os.walk(to))} files ready in {to}')
     sys.exit(1 if missing or bad else 0)
 
 

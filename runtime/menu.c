@@ -85,6 +85,8 @@ static const Row rows[] = {
      {"0", "3", "6", "10", "15", "20"}, {"0%", "3%", "6%", "10%", "15%", "20%"}},
     {"Renderer", "renderer", "native: the game's meshes lit on the GPU (new)", "original",
      {"original", "native"}, {"Original", "Native"}},
+    {"Modern Patch", "modern_patch", "fan fixes: trailers, camera, traffic, pauses", "off",
+     {"off", "on"}, {"Off", "On"}},
 };
 #define NROWS (int)(sizeof rows / sizeof rows[0])
 #define COL_ROWS 8      /* the first column's rows; the rest go to the second */

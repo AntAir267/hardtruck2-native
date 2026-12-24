@@ -11,7 +11,7 @@ grep "^FAIL" tests/fncheck_baseline.txt | cut -c1-14 | sort > work/tc_base.txt
 echo "fncheck FAIL functions not in the baseline: $(comm -23 work/tc_fails.txt work/tc_base.txt | tr '\n' ' ')" >> $OUT
 mkdir -p work/seed
 sed -e "s/^fullscreen=off/fullscreen=on/" -e "s/^d3d=off/d3d=on/" $G/TRUCK.INI > work/seed/TRUCK.INI; rm -f work/seed/options.txt
-K="200:ESCAPE*4,300:RETURN*4,400:RETURN*4,1500:SPACE*4,1560:UP*200"
+K="200:ESCAPE*4,300:RETURN*4,400:RETURN*4,1560:UP*240"
 timeout 1800 .venv/bin/python tools/lockstep.py --game $G --seed work/seed --frames 1800 --no-bisect --keys "$K" 2>&1 | tail -1 | sed 's/^/lockstep: /' >> $OUT
 if [ -n "$EXTRA" ]; then
     env $EXTRA timeout 1800 .venv/bin/python tools/lockstep.py --game $G --seed work/seed --frames 1800 --no-bisect --keys "$K" 2>&1 | tail -1 | sed "s/^/lockstep with $EXTRA: /" >> $OUT

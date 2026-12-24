@@ -84,8 +84,32 @@ HOOKS = {
     0x5b4d90: 'n_plane_set',
     0x4cb300: 'n_mat_vec',
     0x5abd60: 'n_mat_transpose',
+    # the optional fixes of KoTR Modern Patch (runtime/modernpatch.c says what each does)
+    0x60bd70: 'mp_terrain_sort',
+    0x60cb20: 'mp_marine_sort',
+    0x60ebd0: 'mp_put_marine',
+    0x6129d0: 'mp_put_terrain',
+    0x60efb0: 'mp_put_other1',
+    0x612cb0: 'mp_put_other2',
+    0x51f7e0: 'mp_set_upgrades',
+    0x61c369: 'mp_gear_text',       # (the C runtime's sprintf)
+    0x4bb0a0: 'mp_dust',
+    0x599720: 'mp_ext_camera',
+    0x4cfc30: 'mp_ai_look',
+    0x4fa3a0: 'mp_hitch_push',
+    0x558630: 'mp_road_train',
 }
-CONSTS = {}
+CONSTS = {
+    'mp_unhitch': dict(value=1, insns=[0x559fb2]),
+}
+# doubles those fixes read from elsewhere while they are on
+MEM_OVERRIDES = {
+    'mp_cabin': (0x53171c, 0x64a658),
+    'mp_repulse': (0x57f666, 0x64a830),
+    'mp_ai_dist': ([0x4d4d8d, 0x4d516c], 0x64a718),
+    'mp_ai_step': (0x4d5162, 0x64c0b0),
+    'mp_ai_see': (0x4cee76, 0x64ba70),
+}
 INLINE = {}
 # Game data the runtime reads: emitted as GAME_<NAME> in gen/image.h.
 DATA = {}

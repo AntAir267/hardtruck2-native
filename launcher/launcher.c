@@ -4,9 +4,9 @@
    installer (tools/install.py) on a Python of their own, innoextract (to unpack the GOG installer
    without running it), a C compiler (Zig), and the runtime built ahead of time (lib/: libruntime.a,
    SDL3, a small FFmpeg; include/: the headers the generated code includes). The first time it
-   runs it asks for the player's GOG copy (the installer, setup_hard_truck_2_..._(52932).exe, or the
-   installed game's folder), copies the game's files into the user folder (game/, install.py: every
-   file checked against the GOG 1.3 release), translates king.exe to C (build/gen), compiles that and
+   runs it asks for the player's own copy (Steam's or GOG's installed folder, or GOG's installer,
+   setup_hard_truck_2_..._(52932).exe), copies the game's files into the user folder (game/, install.py: every
+   file checked against the 1.3 release), translates king.exe to C (build/gen), compiles that and
    links it with the runtime (bin/ht2). After that it starts the game at once, until a new download
    (another VERSION) builds it again.
 
@@ -15,7 +15,8 @@
    ~/.local/share/hardtruck2-native (HT2_USER for another).
 
    Without a window (--setup-from <installer or folder> [--no-launch]) it does the same in the
-   terminal: for tests and for those who prefer it. --setup shows the setup again. */
+   terminal: for tests and for those who prefer it. --setup shows the setup again; --find prints the
+   copy it would offer. */
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -150,7 +151,7 @@ static int child_ci(const char *dir, const char *name, char *out, size_t n)
     return 1;
 }
 
-/* an installed game (GOG's folder): king.exe and LOAD.RES */
+/* an installed game (Steam's or GOG's folder): king.exe and LOAD.RES */
 static int is_ht2_folder(const char *dir)
 {
     char e[1024];
@@ -260,12 +261,12 @@ static int game_installed(void)
     return child_ci(g, "king.exe", e, sizeof e) && child_ci(g, "LOAD.RES", e, sizeof e);
 }
 
-/* the game's files from the GOG installer or an installed folder into game/ (tools/install.py) */
+/* the game's files from an installed folder or the GOG installer into game/ (tools/install.py) */
 static int install(const char *src)
 {
     char g[1024];
     path(g, sizeof g, user, "game");
-    say("Copying the game's files", "from your GOG copy (nothing in it is run, only read)");
+    say("Copying the game's files", "from your own copy (nothing in it is run, only read)");
     set_progress(-1);
     remove_tree(g);                     /* (what a stopped run left) */
     char inno[1024];
@@ -274,7 +275,7 @@ static int install(const char *src)
     int code = run_tool("install.py", args);
     if (code != 0) {
         remove_tree(g);
-        say(code == 2 ? "This king.exe isn't the known release (GOG 1.3)" : "Could not copy the game's files", last_output);
+        say(code == 2 ? "This king.exe isn't the known release (1.3, Steam or GOG)" : "Could not copy the game's files", last_output);
         return 0;
     }
     return 1;
@@ -473,7 +474,7 @@ static int setup_task(void *unused)
     if (source[0])
         ok = install(source);
     else if (!game_installed()) {
-        say("The game's files are missing", "choose your GOG copy of Hard Truck 2");
+        say("The game's files are missing", "choose your copy of Hard Truck 2");
         ok = 0;
     }
     if (ok)
@@ -527,8 +528,8 @@ static void launch_game(int argc, char **argv)
         SDL_DestroyProcess(p);
 }
 
-/* where a copy is often found: GOG's installer in Downloads, or the game installed by GOG (its own
-   folder, Heroic, Wine) */
+/* where a copy is often found: GOG's installer in Downloads, the game installed by GOG (its own
+   folder, Heroic, Wine), or in one of Steam's libraries */
 typedef struct { char *out; size_t n; int found; } FindCopy;
 
 static int installer_name(const char *name)
@@ -550,6 +551,44 @@ static SDL_EnumerationResult find_copy_cb(void *ud, const char *dir, const char 
     return SDL_ENUM_CONTINUE;
 }
 
+static int find_in(const char *dir, char *out, size_t n)
+{
+    FindCopy f = {out, n, 0};
+    if (exists(dir))
+        SDL_EnumerateDirectory(dir, find_copy_cb, &f);
+    return f.found;
+}
+
+/* Steam's own folder and every library its libraryfolders.vdf lists ("path" "D:\\\\Games" lines) */
+static int find_in_steam(const char *steam, char *out, size_t n)
+{
+    char p[1024], lib[1024];
+    SDL_snprintf(p, sizeof p, "%s/steamapps/common", steam);
+    if (find_in(p, out, n))
+        return 1;
+    SDL_snprintf(p, sizeof p, "%s/steamapps/libraryfolders.vdf", steam);
+    char *t = exists(p) ? read_text(p) : NULL;
+    int found = 0;
+    for (const char *c = t; c && !found && (c = SDL_strstr(c, "\"path\"")); ) {
+        c += 6;
+        while (*c == ' ' || *c == '\t')
+            c++;
+        if (*c++ != '"')
+            continue;
+        size_t k = 0;
+        for (; *c && *c != '"' && k < sizeof lib - 1; c++) {
+            if (*c == '\\' && c[1])       /* (an escaped backslash) */
+                c++;
+            lib[k++] = *c;
+        }
+        lib[k] = 0;
+        SDL_snprintf(p, sizeof p, "%s/steamapps/common", lib);
+        found = find_in(p, out, n);
+    }
+    SDL_free(t);
+    return found;
+}
+
 static int detect(char *out, size_t n)
 {
     const char *home = SDL_getenv("HOME");
@@ -563,19 +602,24 @@ static int detect(char *out, size_t n)
     for (int i = 0; places[i]; i++) {
         char d[1024];
         SDL_snprintf(d, sizeof d, "%s/%s", home, places[i]);
-        FindCopy f = {out, n, 0};
-        if (exists(d))
-            SDL_EnumerateDirectory(d, find_copy_cb, &f);
-        if (f.found)
+        if (find_in(d, out, n))
             return 1;
     }
 #ifdef _WIN32
     static const char *const roots[] = {"C:/GOG Games", "C:/Program Files (x86)/GOG Galaxy/Games", NULL};
-    for (int i = 0; roots[i]; i++) {
-        FindCopy f = {out, n, 0};
-        if (exists(roots[i]))
-            SDL_EnumerateDirectory(roots[i], find_copy_cb, &f);
-        if (f.found)
+    for (int i = 0; roots[i]; i++)
+        if (find_in(roots[i], out, n))
+            return 1;
+    return find_in_steam("C:/Program Files (x86)/Steam", out, n);
+#else
+    /* Steam's package, the older link to it, Flatpak and Snap */
+    static const char *const steam[] = {".local/share/Steam", ".steam/steam", ".steam/root",
+                                        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+                                        "snap/steam/common/.local/share/Steam", NULL};
+    for (int i = 0; steam[i]; i++) {
+        char d[1024];
+        SDL_snprintf(d, sizeof d, "%s/%s", home, steam[i]);
+        if (find_in_steam(d, out, n))
             return 1;
     }
 #endif
@@ -745,14 +789,14 @@ static void draw(void)
     if (page == P_WELCOME) {
         y += text_wrapped(48, y, W - 96,
                           "Hard Truck 2 - King of the Road, rebuilt for today's computers. It needs your own "
-                          "copy from GOG: this builds the game from it, once, on this computer.", 16, 0xe8e8f0);
+                          "copy, from Steam or GOG: this builds the game from it, once, on this computer.", 16, 0xe8e8f0);
         y += 14;
         if (have_found) {
             char m[1200];
             SDL_snprintf(m, sizeof m, "Found: %s", found);
             text_wrapped(48, y, W - 96, m, 14, 0x9ad0ff);
         } else
-            text_wrapped(48, y, W - 96, "Show it where your copy is: GOG's installer, or the folder the game is installed in.",
+            text_wrapped(48, y, W - 96, "Show it where your copy is: the folder the game is installed in (Steam or GOG), or GOG's installer.",
                          14, 0xb8b8c8);
     } else {
         text(48, y, st, 22, page == P_ERROR ? 0xff7060 : 0xffffff);
@@ -841,6 +885,12 @@ int main(int argc, char **argv)
             from = argv[++i];
         else if (!SDL_strcmp(argv[i], "--no-launch"))
             no_launch = 1;
+        else if (!SDL_strcmp(argv[i], "--find")) {
+            if (!detect(found, sizeof found))
+                return 1;
+            puts(found);
+            return 0;
+        }
     }
     if (from) {                          /* in the terminal */
         headless = 1;
