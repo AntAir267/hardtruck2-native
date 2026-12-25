@@ -19,7 +19,7 @@ parts = ["python", "capstone", "zig", "innoextract", "sdl3"]
 stubs = ["libz.so.1"]     # (Vulkan is loaded at run time, by name: AntiStatic v0.2.69)
 
 game_files = "~/.local/share/hardtruck2-native/game"
-game_manifest = "builds/ht2_gog13.manifest.sha256"
+game_manifest = ["builds/ht2_gog13.manifest.sha256", "builds/ht2_steam.manifest.sha256"]
 never = ["*.exe", "*.dll", "gen/*", "*.spv", "*.pyc", "*.sav"]
 
 # the clean-machine test
@@ -48,6 +48,16 @@ env = { HT2_GPU_OFFSCREEN = "1" }
 log = "{user}/{run}/run.log"
 expect = 'Vulkan: .+\(offscreen\), depth format'
 refuse = 'too old|no device with Vulkan'
+minutes = 5
+
+[[also_setup]]
+# (the same package set up a second time, from Steam's copy)
+name = "steam"
+files = "~/.local/share/hardtruck2-native/steam-raw/Hard Truck 2 King of the Road"
+args = ["--game", "{user}/game", "--test", "--frames", "600", "--user", "{user}/{run}", "--logfile", "{user}/{run}/run.log"]
+env = { HT2_GPU_OFFSCREEN = "1" }
+log = "{user}/{run}/run.log"
+expect = 'program exited with code 0'
 minutes = 5
 
 [licences.game]

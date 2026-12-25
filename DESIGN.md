@@ -572,6 +572,10 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   achievements, no Workshop. [verified: tests/install_check.sh on both copies (whole, damaged,
   missing, changed); the drive's pictures identical to GOG's; the films within 3 levels of 255 on
   average] [guess: Windows paths, not run]
+- **Set-up only deletes its own files.** The launcher copies the game into game.new, checks it, then puts it in game/'s
+  place; a set-up that fails leaves the old game/ as it was, and a link is removed as a link, never what it leads
+  to (a player's game/ may be a link to their own copy). [verified: tests/launcher_folders.sh, 14
+  cases on throwaway copies] [guess: Windows links and junctions]
 - **Modern Patch** (two options, both off by default: modern_patch, the repairs, and modern_patch_driving;
   runtime/modernpatch.c): the nine code fixes of aleko2144's KoTR
   Modern Patch 1.05 (MIT), with no change to the translator: hooks at function entries that look at the

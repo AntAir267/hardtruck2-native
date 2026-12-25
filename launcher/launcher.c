@@ -27,6 +27,7 @@
 #define TARGET "x86_64-windows-gnu"
 #define PYTHON "python/python.exe"
 #else
+#include <sys/stat.h>
 #define EXE ""
 #define TARGET "x86_64-linux-gnu.2.31"
 #define PYTHON "python/bin/python3.14"
@@ -108,9 +109,27 @@ static void make_dirs(const char *p)
 
 static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char *name);
 
+/* a link (on Windows also a junction): SDL_GetPathInfo and SDL_EnumerateDirectory go through one */
+static int is_link(const char *p)
+{
+#ifdef _WIN32
+    WCHAR w[2048];
+    if (!MultiByteToWideChar(CP_UTF8, 0, p, -1, w, 2048))
+        return 1;                       /* (can't tell: leave what is behind it alone) */
+    DWORD a = GetFileAttributesW(w);
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+#else
+    struct stat s;
+    return !lstat(p, &s) && S_ISLNK(s.st_mode);
+#endif
+}
+
+/* Deletes a file or a folder with all in it. A link is taken away itself, never what it leads to:
+   a player's game/ may be a link to their own Steam or GOG folder. */
 static void remove_tree(const char *p)
 {
-    SDL_EnumerateDirectory(p, remove_entry, NULL);
+    if (!is_link(p))
+        SDL_EnumerateDirectory(p, remove_entry, NULL);
     SDL_RemovePath(p);
 }
 
@@ -120,7 +139,7 @@ static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char 
     char p[1024];
     SDL_PathInfo i;
     SDL_snprintf(p, sizeof p, "%s%s", dir, name);   /* (dir ends in a separator) */
-    if (SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
+    if (!is_link(p) && SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
         remove_tree(p);
     else
         SDL_RemovePath(p);
@@ -261,21 +280,29 @@ static int game_installed(void)
     return child_ci(g, "king.exe", e, sizeof e) && child_ci(g, "LOAD.RES", e, sizeof e);
 }
 
-/* the game's files from an installed folder or the GOG installer into game/ (tools/install.py) */
+/* the game's files from an installed folder or the GOG installer into game/ (tools/install.py). They are
+   copied into game.new and checked there; only then does it take game/'s place, so a set-up that
+   fails leaves what was there, and src may be game/ itself. */
 static int install(const char *src)
 {
-    char g[1024];
+    char g[1024], fresh[1024];
     path(g, sizeof g, user, "game");
+    path(fresh, sizeof fresh, user, "game.new");
     say("Copying the game's files", "from your own copy (nothing in it is run, only read)");
     set_progress(-1);
-    remove_tree(g);                     /* (what a stopped run left) */
+    remove_tree(fresh);                 /* (what a stopped run left) */
     char inno[1024];
     path(inno, sizeof inno, bundle, "innoextract" EXE);
-    const char *args[] = {src, "--to", g, "--innoextract", inno, NULL};
+    const char *args[] = {src, "--to", fresh, "--innoextract", inno, NULL};
     int code = run_tool("install.py", args);
     if (code != 0) {
-        remove_tree(g);
+        remove_tree(fresh);
         say(code == 2 ? "This king.exe isn't the known release (1.3, Steam or GOG)" : "Could not copy the game's files", last_output);
+        return 0;
+    }
+    remove_tree(g);
+    if (!SDL_RenamePath(fresh, g)) {
+        say("Could not put the game's files in place", SDL_GetError());
         return 0;
     }
     return 1;
