@@ -514,7 +514,8 @@ for every port's downloads, with privacy, licence and clean-machine checks).
   later exception could go round for ever, frozen with nothing in the log; the game has 136 functions
   with try blocks). Rebuild only. [verified: full check and both smokes exactly as on v0.2.69; no
   route here is known to throw, so the fix itself is covered by the toolkit's own test]
-- What a first release needed, and what is still open after it (0.1.0-alpha, Linux only, went ahead of 1 and 3 by the
+- Released: 0.1.0-alpha for Linux, 2026-12-24 (tag v0.1.0-alpha), all of the packager's checks passed, set up from
+  GOG's and Steam's copies. What a first release needed, and what is still open after it (0.1.0-alpha, Linux only, went ahead of 1 and 3 by the
   maintainer's choice; its notes say the game hasn't been played through):
   1. A play test of the toolkit build (installed 2026-11-24, not yet played), with a real
      controller (never tried by the maintainer), on the laptop and the Deck.
@@ -575,7 +576,8 @@ for every port's downloads, with privacy, licence and clean-machine checks).
 - **Set-up only deletes its own files.** The launcher copies the game into game.new, checks it, then puts it in game/'s
   place; a set-up that fails leaves the old game/ as it was, and a link is removed as a link, never what it leads
   to (a player's game/ may be a link to their own copy). [verified: tests/launcher_folders.sh, 14
-  cases on throwaway copies] [guess: Windows links and junctions]
+  cases on throwaway copies; tests/launcher_folders.py does it with a made-up game, for Windows too, where it hasn't run
+  yet]
 - **Modern Patch** (two options, both off by default: modern_patch, the repairs, and modern_patch_driving;
   runtime/modernpatch.c): the nine code fixes of aleko2144's KoTR
   Modern Patch 1.05 (MIT), with no change to the translator: hooks at function entries that look at the
